@@ -44,7 +44,6 @@
       flex-direction: column;
     }
 
-    /* Top Header */
     header {
       position: sticky;
       top: 0;
@@ -128,7 +127,6 @@
       box-shadow: 0 0 8px var(--accent-emerald);
     }
 
-    /* Main Container */
     main {
       flex: 1;
       max-width: 960px;
@@ -137,7 +135,6 @@
       padding: 16px 16px 64px;
     }
 
-    /* 3-Step Progress Stepper */
     .stepper {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -187,7 +184,6 @@
       font-weight: 700;
     }
 
-    /* Panels */
     .step-panel {
       display: none;
       animation: fadeIn 0.25s ease;
@@ -214,7 +210,6 @@
       color: var(--text-muted);
     }
 
-    /* Category Filter Bar */
     .filter-bar {
       display: flex;
       gap: 8px;
@@ -247,7 +242,6 @@
       color: var(--accent-blue);
     }
 
-    /* Theme Grid */
     .theme-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
@@ -327,7 +321,6 @@
       border-radius: 6px;
     }
 
-    /* Step 2 Form Card */
     .form-card {
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
@@ -455,7 +448,6 @@
       resize: vertical;
     }
 
-    /* Style Preset Chips */
     .preset-chips {
       display: flex;
       flex-wrap: wrap;
@@ -480,7 +472,6 @@
       color: #ffffff;
     }
 
-    /* Reference Image Upload Slots */
     .ref-slots {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -547,7 +538,6 @@
       justify-content: center;
     }
 
-    /* Two-column compact row */
     .row-2col {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -560,7 +550,6 @@
       }
     }
 
-    /* Primary CTA Button */
     .primary-btn {
       width: 100%;
       padding: 14px 20px;
@@ -588,7 +577,6 @@
       cursor: not-allowed;
     }
 
-    /* Collapsible Prompt Inspector */
     details.prompt-preview {
       background: var(--bg-input);
       border: 1px solid var(--border-subtle);
@@ -613,7 +601,6 @@
       color: #cbd5e1;
     }
 
-    /* Step 3 Canvas & Refinement */
     .canvas-wrapper {
       background: #060a14;
       border: 1px solid var(--border-subtle);
@@ -715,7 +702,6 @@
       white-space: nowrap;
     }
 
-    /* Version History Strip */
     .history-strip {
       display: flex;
       gap: 10px;
@@ -757,7 +743,6 @@
       border-radius: 4px;
     }
 
-    /* Loading Overlay */
     .loading-overlay {
       position: fixed;
       inset: 0;
@@ -790,7 +775,6 @@
       to { transform: rotate(360deg); }
     }
 
-    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -820,7 +804,6 @@
       box-shadow: var(--shadow-card);
     }
 
-    /* Toast */
     .toast {
       position: fixed;
       bottom: 20px;
@@ -849,7 +832,6 @@
 </head>
 <body>
 
-  <!-- Header -->
   <header>
     <div class="header-inner">
       <div class="brand">
@@ -866,9 +848,7 @@
     </div>
   </header>
 
-  <!-- Main Content -->
   <main>
-    <!-- 3-Step Navigation -->
     <nav class="stepper" aria-label="創作步驟">
       <button class="step-tab active" data-step="1" type="button">
         <span class="step-num">1</span> 選主題
@@ -881,7 +861,6 @@
       </button>
     </nav>
 
-    <!-- STEP 1: Choose Theme -->
     <section class="step-panel active" id="step1Panel">
       <h1 class="section-heading">今天想創作什麼作品？</h1>
       <p class="section-desc">點選下方應用領域，系統已為你自動配置好構圖比例、排版規則與 Gemini 專屬繪圖參數。</p>
@@ -897,7 +876,6 @@
       <div class="theme-grid" id="themeGrid"></div>
     </section>
 
-    <!-- STEP 2: Fill Inspiration -->
     <section class="step-panel" id="step2Panel">
       <div class="form-card">
         <div class="selected-banner">
@@ -911,13 +889,11 @@
           <button class="link-btn" id="backToStep1Btn" type="button">更換主題</button>
         </div>
 
-        <!-- Quick Helper Tools -->
         <div class="helper-bar">
           <button class="helper-btn" id="fillExampleBtn" type="button">🎲 填入爆款範例</button>
           <button class="helper-btn magic" id="aiEnhanceBtn" type="button">✨ AI 幫我擴寫細節</button>
         </div>
 
-        <!-- Dynamic Typography Fields (for YouTube / Poster / Social / Logo) -->
         <div id="typographyFields" style="display:none; flex-direction:column; gap:12px;">
           <div class="row-2col">
             <div class="field-group">
@@ -931,7 +907,6 @@
           </div>
         </div>
 
-        <!-- Core Scene / Subject Description -->
         <div class="field-group">
           <label class="field-label" for="promptInput">
             <span id="promptLabel">畫面內容與情境描述</span>
@@ -940,13 +915,11 @@
           <textarea id="promptInput" placeholder="描述你想看到的畫面主角、動作、光影或背景..."></textarea>
         </div>
 
-        <!-- Style Presets for Current Theme -->
         <div class="field-group">
           <label class="field-label">視覺風格快選</label>
           <div class="preset-chips" id="styleChipsContainer"></div>
         </div>
 
-        <!-- Reference Image Upload Slots -->
         <div class="field-group">
           <label class="field-label">
             <span>參考圖片上傳（選填，支援多圖融合）</span>
@@ -955,7 +928,6 @@
           <div class="ref-slots" id="refSlotsContainer"></div>
         </div>
 
-        <!-- Aspect Ratio & Model Selection -->
         <div class="row-2col">
           <div class="field-group">
             <label class="field-label" for="aspectRatioSelect">畫面比例</label>
@@ -977,7 +949,6 @@
           </div>
         </div>
 
-        <!-- Prompt Inspector -->
         <details class="prompt-preview">
           <summary>🔍 預覽系統自動組合的專業指令</summary>
           <pre id="compiledPromptPreview"></pre>
@@ -989,7 +960,6 @@
       </div>
     </section>
 
-    <!-- STEP 3: Result Canvas & Conversational Refinement -->
     <section class="step-panel" id="step3Panel">
       <div class="canvas-wrapper" id="canvasWrapper">
         <img id="resultImage" alt="Gemini 生成作品預覽" />
@@ -1002,7 +972,6 @@
         <button class="action-btn download" id="downloadBtn" type="button">💾 下載高畫質圖檔</button>
       </div>
 
-      <!-- Multi-turn Refinement Box -->
       <div class="refine-box">
         <div class="field-label">
           <span>💬 連續對話微調（保留當前構圖直接修改）</span>
@@ -1016,7 +985,6 @@
           <button class="refine-send-btn" id="refineSendBtn" type="button">微調</button>
         </div>
 
-        <!-- Version Timeline -->
         <div id="historySection" style="display:none; flex-direction:column; gap:6px; margin-top:4px;">
           <span class="field-hint">🕒 版本歷史時間軸（點擊可切換回溯）</span>
           <div class="history-strip" id="historyStrip"></div>
@@ -1025,12 +993,11 @@
     </section>
   </main>
 
-  <!-- API Key Settings Modal -->
   <div class="modal-backdrop" id="apiModal">
     <div class="modal-card">
       <h3 style="margin:0; font-size:1.1rem;">🔑 設定 Google Gemini API Key</h3>
       <p style="margin:0; font-size:0.84rem; color:var(--text-muted);">
-        本應用程式採純前端零後端架構，您的金鑰僅加密儲存於本機瀏覽器的 <code>localStorage</code>，直接連線至 Google 官方 API，不會經過任何第三方伺服器。
+        本應用程式採純前端零後端架構，您的金鑰僅儲存於本機瀏覽器的 <code>localStorage</code>，直接連線至 Google 官方 API，不會經過任何第三方伺服器。
       </p>
       <div class="field-group">
         <label class="field-label" for="apiKeyInput">Gemini API Key</label>
@@ -1047,20 +1014,15 @@
     </div>
   </div>
 
-  <!-- Loading Overlay -->
   <div class="loading-overlay" id="loadingOverlay">
     <div class="spinner"></div>
     <div id="loadingTitle" style="font-size:1.05rem; font-weight:700;">Gemini 正在繪製您的靈感...</div>
     <div id="loadingSub" style="font-size:0.84rem; color:var(--text-muted);">結合多模態視覺理解與光影構圖中，約需 5～12 秒</div>
   </div>
 
-  <!-- Toast Notification -->
   <div class="toast" id="toast"></div>
 
   <script>
-    // =========================================================================
-    // 1. 10 大熱門應用領域與主題配置庫 (包含 YouTube 封面與雙模式排版規則)
-    // =========================================================================
     const THEMES = [
       {
         id: "youtube",
@@ -1366,34 +1328,24 @@
       }
     ];
 
-    // =========================================================================
-    // 2. App State Management
-    // =========================================================================
     const state = {
       apiKey: localStorage.getItem("gemcanvas_gemini_api_key") || "",
       currentStep: 1,
       selectedThemeId: "youtube",
       selectedStyleId: "yt_viral",
-      refImages: [null, null, null], // { base64, mimeType, dataUrl }
-      conversationHistory: [], // Multi-turn Gemini contents array
-      versions: [], // { id, dataUrl, base64, mimeType, label, historySnapshot }
+      refImages: [null, null, null],
+      conversationHistory: [],
+      versions: [],
       activeVersionIndex: -1
     };
 
-    // =========================================================================
-    // 3. DOM References
-    // =========================================================================
     const $ = (id) => document.getElementById(id);
 
-    // =========================================================================
-    // 4. Initialization & Event Listeners
-    // =========================================================================
     function init() {
       updateApiStatusUI();
       renderThemeGrid("all");
       selectTheme("youtube", false);
 
-      // Stepper navigation
       document.querySelectorAll(".step-tab").forEach((btn) => {
         btn.addEventListener("click", () => {
           const targetStep = Number(btn.dataset.step);
@@ -1405,7 +1357,6 @@
         });
       });
 
-      // Category filter pills
       document.querySelectorAll(".filter-pill").forEach((pill) => {
         pill.addEventListener("click", () => {
           document.querySelectorAll(".filter-pill").forEach((p) => p.classList.remove("active"));
@@ -1423,16 +1374,13 @@
         if (e.key === "Enter") handleFollowUpRefine();
       });
 
-      // Live prompt preview update
       ["headlineInput", "subheadlineInput", "promptInput", "aspectRatioSelect"].forEach((id) => {
         $(id).addEventListener("input", updateCompiledPromptPreview);
       });
 
-      // Canvas actions
       $("downloadBtn").addEventListener("click", downloadCurrentImage);
       $("lockSubjectBtn").addEventListener("click", lockCurrentAsSubject);
 
-      // Press & hold to compare previous version
       const compareBtn = $("compareHoldBtn");
       const showPrev = () => {
         if (state.activeVersionIndex > 0) {
@@ -1454,7 +1402,6 @@
       compareBtn.addEventListener("touchstart", (e) => { e.preventDefault(); showPrev(); });
       compareBtn.addEventListener("touchend", showCurr);
 
-      // API Key modal
       $("openApiModalBtn").addEventListener("click", () => {
         $("apiKeyInput").value = state.apiKey;
         $("apiModal").classList.add("active");
@@ -1506,9 +1453,6 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    // =========================================================================
-    // 5. Render Theme Cards & Step 2 Form
-    // =========================================================================
     function renderThemeGrid(categoryFilter) {
       const grid = $("themeGrid");
       grid.innerHTML = "";
@@ -1539,12 +1483,10 @@
       state.selectedThemeId = theme.id;
       state.selectedStyleId = theme.styles[0].id;
 
-      // Update Step 1 selection visuals
       document.querySelectorAll(".theme-card").forEach((c) => {
         c.classList.toggle("selected", c.querySelector(".theme-title").textContent === theme.title);
       });
 
-      // Update Step 2 banner & fields
       $("bannerIcon").textContent = theme.icon;
       $("bannerTitle").textContent = theme.title;
       $("bannerHighlight").textContent = theme.highlight;
@@ -1559,7 +1501,6 @@
         $("typographyFields").style.display = "none";
       }
 
-      // Render Style Chips
       const chipsBox = $("styleChipsContainer");
       chipsBox.innerHTML = "";
       theme.styles.forEach((st) => {
@@ -1576,10 +1517,8 @@
         chipsBox.appendChild(chip);
       });
 
-      // Render Reference Slots
       renderRefSlots(theme.refLabels);
 
-      // Render Quick Edit Chips for Step 3
       const editBox = $("quickEditChips");
       editBox.innerHTML = "";
       theme.quickEdits.forEach((editText) => {
@@ -1588,7 +1527,7 @@
         chip.className = "preset-chip";
         chip.textContent = editText;
         chip.addEventListener("click", () => {
-          $("refineInput").value = editText.replace(/^[^一-龥A-Za-z0-9]+/, "").trim();
+          $("refineInput").value = editText.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, "").trim();
           handleFollowUpRefine();
         });
         editBox.appendChild(chip);
@@ -1657,9 +1596,6 @@
       showToast("🎲 已填入該領域爆款示範靈感！");
     }
 
-    // =========================================================================
-    // 6. Dual-Mode Prompt Compiler Engine
-    // =========================================================================
     function compilePrompt() {
       const theme = THEMES.find((t) => t.id === state.selectedThemeId) || THEMES[0];
       const styleObj = theme.styles.find((s) => s.id === state.selectedStyleId) || theme.styles[0];
@@ -1670,7 +1606,6 @@
 
       const sections = [];
 
-      // 1. Multi-image reference slot anchoring
       const refDirectives = [];
       if (state.refImages[0]) {
         refDirectives.push(`Use the primary subject/identity from reference image 1 (${theme.refLabels[0]}).`);
@@ -1682,23 +1617,15 @@
         refDirectives.push(`Apply the visual style, texture, and palette from reference image 3 (${theme.refLabels[2]}).`);
       }
       if (refDirectives.length > 0) {
-        sections.push(`[REFERENCE IMAGE GUIDANCE]
-${refDirectives.join(" ")}`);
+        sections.push(`[REFERENCE IMAGE GUIDANCE]\n${refDirectives.join(" ")}`);
       }
 
-      // 2. Core visual subject
-      sections.push(`[CORE VISUAL SCENE]
-${userPrompt}`);
+      sections.push(`[CORE VISUAL SCENE]\n${userPrompt}`);
+      sections.push(`[ART DIRECTION & LIGHTING]\n${styleObj.modifier}`);
 
-      // 3. Art / Visual style modifier
-      sections.push(`[ART DIRECTION & LIGHTING]
-${styleObj.modifier}`);
-
-      // 4. Dual-mode Typography / Cleanliness System Directive
       if (theme.typographyMode === "clean") {
         sections.push(
-          `[COMPOSITION & CLEANLINESS DIRECTIVE]
-Full-bleed, edge-to-edge borderless artwork filling 100% of the ${ratio} frame. No white margins, no frames. Pure visual imagery ONLY: strictly NO text, NO letters, NO Chinese characters, NO watermarks, NO signatures, and NO speech bubbles.`
+          `[COMPOSITION & CLEANLINESS DIRECTIVE]\nFull-bleed, edge-to-edge borderless artwork filling 100% of the ${ratio} frame. No white margins, no frames. Pure visual imagery ONLY: strictly NO text, NO letters, NO Chinese characters, NO watermarks, NO signatures, and NO speech bubbles.`
         );
       } else {
         const textLines = [];
@@ -1712,23 +1639,17 @@ Full-bleed, edge-to-edge borderless artwork filling 100% of the ${ratio} frame. 
           textLines.push("Reserve clean intentional negative space in the composition suitable for adding cover typography later.");
         }
         sections.push(
-          `[TYPOGRAPHY & COVER LAYOUT DIRECTIVE]
-Design a full-bleed ${ratio} ${theme.id === "youtube" ? "YouTube video thumbnail" : "graphic poster/card"} with strong visual hierarchy and intentional negative space. Render exact Traditional Chinese/English strings inside quotes with 100% stroke accuracy: ${textLines.join(" ")} Do not add random gibberish text.`
+          `[TYPOGRAPHY & COVER LAYOUT DIRECTIVE]\nDesign a full-bleed ${ratio} ${theme.id === "youtube" ? "YouTube video thumbnail" : "graphic poster/card"} with strong visual hierarchy and intentional negative space. Render exact Traditional Chinese/English strings inside quotes with 100% stroke accuracy: ${textLines.join(" ")} Do not add random gibberish text.`
         );
       }
 
-      return sections.join("
-
-");
+      return sections.join("\n\n");
     }
 
     function updateCompiledPromptPreview() {
       $("compiledPromptPreview").textContent = compilePrompt();
     }
 
-    // =========================================================================
-    // 7. Gemini API Integration (Prompt Expansion + Multi-Turn Image Generation)
-    // =========================================================================
     async function handleAiEnhancePrompt() {
       if (!ensureApiKey()) return;
       const rawText = $("promptInput").value.trim();
@@ -1741,12 +1662,7 @@ Design a full-bleed ${ratio} ${theme.id === "youtube" ? "YouTube video thumbnail
       const styleObj = theme.styles.find((s) => s.id === state.selectedStyleId);
       setLoading(true, "✨ AI 正在擴寫光影與構圖細節...", "使用極速語言模型豐富你的畫面描述");
 
-      const sysPrompt = `你是 Google Gemini 頂級視覺提示詞架構師。請將使用者簡短的中文畫面構想，擴寫成一段細節豐富、畫面感極強的繁體中文生圖描述（約 60～100 字）。
-規則：
-1. 具體補充主體動作神態、材質細節、光影方向（如側逆光、丁達爾光、柔光箱）與景深層次。
-2. 契合目標風格：「${styleObj.label}」。
-3. ${theme.typographyMode === "clean" ? "不要在畫面中加入任何文字、招牌或標語。" : "在畫面適當位置預留乾淨的負空間，方便放置封面標題文字。"}
-4. 只輸出擴寫後的畫面描述純文字，不要加任何標題、引號或解釋。`;
+      const sysPrompt = `你是 Google Gemini 頂級視覺提示詞架構師。請將使用者簡短的中文畫面構想，擴寫成一段細節豐富、畫面感極強的繁體中文生圖描述（約 60～100 字）。\n規則：\n1. 具體補充主體動作神態、材質細節、光影方向（如側逆光、丁達爾光、柔光箱）與景深層次。\n2. 契合目標風格：「${styleObj.label}」。\n3. ${theme.typographyMode === "clean" ? "不要在畫面中加入任何文字、招牌或標語。" : "在畫面適當位置預留乾淨的負空間，方便放置封面標題文字。"}\n4. 只輸出擴寫後的畫面描述純文字，不要加任何標題、引號或解釋。`;
 
       try {
         const expanded = await callGeminiTextWithFallback(sysPrompt, rawText);
@@ -1795,7 +1711,6 @@ Design a full-bleed ${ratio} ${theme.id === "youtube" ? "YouTube video thumbnail
       const finalPrompt = compilePrompt();
       const ratio = $("aspectRatioSelect").value;
 
-      // Build initial user turn parts (Prompt + uploaded reference images)
       const userParts = [{ text: finalPrompt }];
       state.refImages.forEach((img) => {
         if (img) {
@@ -1813,7 +1728,6 @@ Design a full-bleed ${ratio} ${theme.id === "youtube" ? "YouTube video thumbnail
 
       try {
         const result = await callGeminiImageAPI(contents, ratio);
-        // Reset session versions on fresh generation
         state.conversationHistory = [
           ...contents,
           result.modelContent
@@ -1845,7 +1759,6 @@ Design a full-bleed ${ratio} ${theme.id === "youtube" ? "YouTube video thumbnail
 
       const editPrompt = `Modify the current image according to this request: ${instruction}. Maintain the main subject identity and overall composition unless asked to change. ${guard}`;
 
-      // Branch from active version's conversation history
       const baseHistory = JSON.parse(JSON.stringify(state.versions[state.activeVersionIndex].historySnapshot));
       baseHistory.push({
         role: "user",
@@ -1876,7 +1789,6 @@ Design a full-bleed ${ratio} ${theme.id === "youtube" ? "YouTube video thumbnail
 
     async function callGeminiImageAPI(contents, aspectRatio) {
       const selectedModel = $("modelSelect").value;
-      // Fallback chain ensures compatibility across API key tiers
       const candidateModels = Array.from(new Set([
         selectedModel,
         "gemini-2.5-flash-image",
@@ -1886,7 +1798,6 @@ Design a full-bleed ${ratio} ${theme.id === "youtube" ? "YouTube video thumbnail
       let lastError = null;
 
       for (const model of candidateModels) {
-        // First try with explicit imageConfig.aspectRatio, then fallback without imageConfig if unsupported
         const configs = [
           { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio } },
           { responseModalities: ["TEXT", "IMAGE"] }
@@ -1909,7 +1820,6 @@ Design a full-bleed ${ratio} ${theme.id === "youtube" ? "YouTube video thumbnail
             const data = await response.json();
             if (!response.ok) {
               const msg = data.error?.message || `HTTP ${response.status}`;
-              // If aspectRatio parameter rejected, retry inner loop without imageConfig
               if (msg.toLowerCase().includes("imageconfig") || msg.toLowerCase().includes("aspect")) {
                 lastError = new Error(msg);
                 continue;
@@ -1936,7 +1846,6 @@ Design a full-bleed ${ratio} ${theme.id === "youtube" ? "YouTube video thumbnail
             };
           } catch (err) {
             lastError = err;
-            // Break inner config loop to try next fallback model if 404/not found
             if (err.message.includes("404") || err.message.toLowerCase().includes("not found")) {
               break;
             }
@@ -1947,9 +1856,6 @@ Design a full-bleed ${ratio} ${theme.id === "youtube" ? "YouTube video thumbnail
       throw lastError || new Error("生圖請求失敗，請確認 API Key 權限與網路連線");
     }
 
-    // =========================================================================
-    // 8. Version Timeline, Comparison & Export Utilities
-    // =========================================================================
     function addVersion(dataUrl, base64, mimeType, label, historySnapshot) {
       state.versions.push({
         id: Date.now(),
@@ -2075,7 +1981,6 @@ Design a full-bleed ${ratio} ${theme.id === "youtube" ? "YouTube video thumbnail
       toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
     }
 
-    // Boot application
     init();
   </script>
 </body>
