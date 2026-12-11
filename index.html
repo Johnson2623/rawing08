@@ -1,0 +1,2082 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>GemCanvas 靈感畫布 — Google Gemini 多模態繪圖工作室</title>
+  <style>
+    :root {
+      --bg-page: #0b1120;
+      --bg-card: #131c31;
+      --bg-card-hover: #1a2642;
+      --bg-input: #0d1526;
+      --border-subtle: rgba(148, 163, 184, 0.18);
+      --border-active: #38bdf8;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-blue: #38bdf8;
+      --accent-indigo: #6366f1;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --gradient-primary: linear-gradient(135deg, #38bdf8 0%, #6366f1 100%);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(11, 17, 32, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 12px 16px;
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--gradient-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .api-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .api-btn:hover {
+      border-color: var(--accent-blue);
+      background: var(--bg-card-hover);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-rose);
+    }
+
+    .status-dot.ready {
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px var(--accent-emerald);
+    }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 16px 16px 64px;
+    }
+
+    /* 3-Step Progress Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+      background: var(--bg-card);
+      padding: 6px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .step-tab {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 8px;
+      border-radius: var(--radius-md);
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .step-tab.active {
+      background: var(--gradient-primary);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+    }
+
+    .step-tab.completed:not(.active) {
+      color: var(--accent-blue);
+    }
+
+    .step-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    /* Panels */
+    .step-panel {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .step-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-heading {
+      margin: 0 0 6px;
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .section-desc {
+      margin: 0 0 16px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    /* Category Filter Bar */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+      scrollbar-width: none;
+    }
+
+    .filter-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+
+    .filter-pill.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+    }
+
+    /* Theme Grid */
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 12px;
+    }
+
+    .theme-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      text-align: left;
+      color: inherit;
+    }
+
+    .theme-card:hover {
+      background: var(--bg-card-hover);
+      border-color: rgba(56, 189, 248, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .theme-card.selected {
+      border-color: var(--accent-blue);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.12) 0%, var(--bg-card) 100%);
+      box-shadow: 0 0 0 1px var(--accent-blue);
+    }
+
+    .theme-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .theme-icon {
+      font-size: 1.75rem;
+      line-height: 1;
+    }
+
+    .theme-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(99, 102, 241, 0.2);
+      color: #a5b4fc;
+    }
+
+    .theme-card.hot .theme-badge {
+      background: rgba(244, 63, 94, 0.22);
+      color: #fda4af;
+    }
+
+    .theme-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .theme-desc {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin: 0;
+      flex: 1;
+    }
+
+    .theme-highlight {
+      font-size: 0.76rem;
+      color: var(--accent-blue);
+      background: rgba(56, 189, 248, 0.08);
+      padding: 5px 8px;
+      border-radius: 6px;
+    }
+
+    /* Step 2 Form Card */
+    .form-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .selected-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: var(--radius-md);
+    }
+
+    .selected-banner-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .link-btn {
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .link-btn:hover {
+      color: var(--text-main);
+      border-color: var(--text-muted);
+    }
+
+    .helper-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .helper-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.1);
+      color: #7dd3fc;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .helper-btn:hover {
+      background: rgba(56, 189, 248, 0.2);
+    }
+
+    .helper-btn.magic {
+      border-color: rgba(168, 85, 247, 0.45);
+      background: rgba(168, 85, 247, 0.14);
+      color: #d8b4fe;
+    }
+
+    .helper-btn.magic:hover {
+      background: rgba(168, 85, 247, 0.24);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .field-hint {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    textarea,
+    select {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      color: var(--text-main);
+      padding: 11px 13px;
+      font-size: 0.94rem;
+      font-family: inherit;
+      transition: border-color 0.2s;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+    }
+
+    textarea {
+      min-height: 92px;
+      resize: vertical;
+    }
+
+    /* Style Preset Chips */
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .preset-chip {
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .preset-chip.active {
+      border-color: var(--accent-blue);
+      background: rgba(56, 189, 248, 0.18);
+      color: #ffffff;
+    }
+
+    /* Reference Image Upload Slots */
+    .ref-slots {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+    }
+
+    .ref-slot {
+      border: 1.5px dashed rgba(148, 163, 184, 0.35);
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      padding: 10px;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+
+    .ref-slot:hover {
+      border-color: var(--accent-blue);
+    }
+
+    .ref-slot img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 10px;
+    }
+
+    .ref-slot-overlay {
+      position: relative;
+      z-index: 2;
+      background: rgba(11, 17, 32, 0.78);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      color: #fff;
+    }
+
+    .ref-remove {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      z-index: 3;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(244, 63, 94, 0.9);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Two-column compact row */
+    .row-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 540px) {
+      .row-2col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Primary CTA Button */
+    .primary-btn {
+      width: 100%;
+      padding: 14px 20px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: var(--gradient-primary);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.3);
+      transition: transform 0.15s, opacity 0.2s;
+    }
+
+    .primary-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Collapsible Prompt Inspector */
+    details.prompt-preview {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    details.prompt-preview summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--accent-blue);
+    }
+
+    details.prompt-preview pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 8px 0 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      color: #cbd5e1;
+    }
+
+    /* Step 3 Canvas & Refinement */
+    .canvas-wrapper {
+      background: #060a14;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 280px;
+      max-height: 68vh;
+      user-select: none;
+    }
+
+    .canvas-wrapper img {
+      max-width: 100%;
+      max-height: 68vh;
+      width: auto;
+      height: auto;
+      display: block;
+      object-fit: contain;
+    }
+
+    .compare-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(11, 17, 32, 0.82);
+      border: 1px solid var(--accent-amber);
+      color: #fcd34d;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      pointer-events: none;
+    }
+
+    .canvas-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .action-btn {
+      flex: 1 1 auto;
+      min-width: 120px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .action-btn:hover {
+      border-color: var(--accent-blue);
+      background: var(--bg-card-hover);
+    }
+
+    .action-btn.download {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    .refine-box {
+      margin-top: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .refine-input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .refine-send-btn {
+      padding: 0 18px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: var(--gradient-primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Version History Strip */
+    .history-strip {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 4px 2px;
+    }
+
+    .history-thumb {
+      width: 68px;
+      height: 68px;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      overflow: hidden;
+      flex-shrink: 0;
+      cursor: pointer;
+      position: relative;
+      background: var(--bg-input);
+    }
+
+    .history-thumb.active {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+    }
+
+    .history-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .history-tag {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      background: rgba(0, 0, 0, 0.75);
+      color: #fff;
+      font-size: 0.65rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    /* Loading Overlay */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(11, 17, 32, 0.85);
+      backdrop-filter: blur(8px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .loading-overlay.active {
+      display: flex;
+    }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid rgba(56, 189, 248, 0.2);
+      border-top-color: var(--accent-blue);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      max-width: 440px;
+      width: 100%;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1e293b;
+      border: 1px solid var(--accent-blue);
+      color: #f8fafc;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      z-index: 70;
+      opacity: 0;
+      transition: all 0.25s ease;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo">🎨</div>
+        <div>
+          <div class="brand-title">GemCanvas 靈感畫布</div>
+          <span class="brand-sub">Gemini 多模態極簡繪圖工作室</span>
+        </div>
+      </div>
+      <button class="api-btn" id="openApiModalBtn" type="button">
+        <span class="status-dot" id="apiStatusDot"></span>
+        <span id="apiStatusText">設定 API Key</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main>
+    <!-- 3-Step Navigation -->
+    <nav class="stepper" aria-label="創作步驟">
+      <button class="step-tab active" data-step="1" type="button">
+        <span class="step-num">1</span> 選主題
+      </button>
+      <button class="step-tab" data-step="2" type="button">
+        <span class="step-num">2</span> 填靈感
+      </button>
+      <button class="step-tab" data-step="3" type="button">
+        <span class="step-num">3</span> 看圖微調
+      </button>
+    </nav>
+
+    <!-- STEP 1: Choose Theme -->
+    <section class="step-panel active" id="step1Panel">
+      <h1 class="section-heading">今天想創作什麼作品？</h1>
+      <p class="section-desc">點選下方應用領域，系統已為你自動配置好構圖比例、排版規則與 Gemini 專屬繪圖參數。</p>
+
+      <div class="filter-bar" id="categoryFilterBar">
+        <button class="filter-pill active" data-cat="all" type="button">全部 (10)</button>
+        <button class="filter-pill" data-cat="media" type="button">📺 影音與社群</button>
+        <button class="filter-pill" data-cat="business" type="button">💼 商業與品牌</button>
+        <button class="filter-pill" data-cat="art" type="button">🎨 藝術與角色</button>
+        <button class="filter-pill" data-cat="utility" type="button">🛠️ 空間與修圖</button>
+      </div>
+
+      <div class="theme-grid" id="themeGrid"></div>
+    </section>
+
+    <!-- STEP 2: Fill Inspiration -->
+    <section class="step-panel" id="step2Panel">
+      <div class="form-card">
+        <div class="selected-banner">
+          <div class="selected-banner-info">
+            <span id="bannerIcon" style="font-size:1.6rem;">🎬</span>
+            <div>
+              <strong id="bannerTitle" style="display:block;font-size:0.98rem;">YouTube 封面與影音縮圖</strong>
+              <span id="bannerHighlight" style="font-size:0.78rem;color:#7dd3fc;">16:9 爆款排版・繁中大字精準渲染</span>
+            </div>
+          </div>
+          <button class="link-btn" id="backToStep1Btn" type="button">更換主題</button>
+        </div>
+
+        <!-- Quick Helper Tools -->
+        <div class="helper-bar">
+          <button class="helper-btn" id="fillExampleBtn" type="button">🎲 填入爆款範例</button>
+          <button class="helper-btn magic" id="aiEnhanceBtn" type="button">✨ AI 幫我擴寫細節</button>
+        </div>
+
+        <!-- Dynamic Typography Fields (for YouTube / Poster / Social / Logo) -->
+        <div id="typographyFields" style="display:none; flex-direction:column; gap:12px;">
+          <div class="row-2col">
+            <div class="field-group">
+              <label class="field-label" for="headlineInput" id="headlineLabel">封面吸睛大標題</label>
+              <input type="text" id="headlineInput" placeholder="例如：台北最狂隱藏拉麵！" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="subheadlineInput" id="subheadlineLabel">角落小標籤 / 副標</label>
+              <input type="text" id="subheadlineInput" placeholder="例如：實測評比｜必看" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Core Scene / Subject Description -->
+        <div class="field-group">
+          <label class="field-label" for="promptInput">
+            <span id="promptLabel">畫面內容與情境描述</span>
+            <span class="field-hint">支援口語中文輸入</span>
+          </label>
+          <textarea id="promptInput" placeholder="描述你想看到的畫面主角、動作、光影或背景..."></textarea>
+        </div>
+
+        <!-- Style Presets for Current Theme -->
+        <div class="field-group">
+          <label class="field-label">視覺風格快選</label>
+          <div class="preset-chips" id="styleChipsContainer"></div>
+        </div>
+
+        <!-- Reference Image Upload Slots -->
+        <div class="field-group">
+          <label class="field-label">
+            <span>參考圖片上傳（選填，支援多圖融合）</span>
+            <span class="field-hint" id="refSlotHint">最多 3 張</span>
+          </label>
+          <div class="ref-slots" id="refSlotsContainer"></div>
+        </div>
+
+        <!-- Aspect Ratio & Model Selection -->
+        <div class="row-2col">
+          <div class="field-group">
+            <label class="field-label" for="aspectRatioSelect">畫面比例</label>
+            <select id="aspectRatioSelect">
+              <option value="16:9">16:9 橫向寬螢幕（YouTube / 桌布）</option>
+              <option value="1:1">1:1 正方形（IG 貼文 / Logo / 商品）</option>
+              <option value="9:16">9:16 直式全螢幕（Reels / 限動 / 手機桌布）</option>
+              <option value="4:3">4:3 經典橫幅（簡報 / 攝影構圖）</option>
+              <option value="3:4">3:4 直式海報（活動傳單 / 書籍封面）</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="modelSelect">Gemini 繪圖引擎</label>
+            <select id="modelSelect">
+              <option value="gemini-2.5-flash-image">標準創作（Gemini 2.5 Flash Image・穩定快速）</option>
+              <option value="gemini-3.1-flash-image-preview">新一代高速（Gemini 3.1 Flash Image）</option>
+              <option value="gemini-3-pro-image-preview">旗艦精修（Gemini 3 Pro Image・高細節）</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Prompt Inspector -->
+        <details class="prompt-preview">
+          <summary>🔍 預覽系統自動組合的專業指令</summary>
+          <pre id="compiledPromptPreview"></pre>
+        </details>
+
+        <button class="primary-btn" id="generateBtn" type="button">
+          <span>🚀 立即生成作品</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- STEP 3: Result Canvas & Conversational Refinement -->
+    <section class="step-panel" id="step3Panel">
+      <div class="canvas-wrapper" id="canvasWrapper">
+        <img id="resultImage" alt="Gemini 生成作品預覽" />
+        <div class="compare-badge" id="compareBadge" style="display:none;">👀 正在顯示上一版對比</div>
+      </div>
+
+      <div class="canvas-actions">
+        <button class="action-btn" id="compareHoldBtn" type="button" style="display:none;">👁️ 按住對比上一版</button>
+        <button class="action-btn" id="lockSubjectBtn" type="button">🔒 設為角色/主體參考</button>
+        <button class="action-btn download" id="downloadBtn" type="button">💾 下載高畫質圖檔</button>
+      </div>
+
+      <!-- Multi-turn Refinement Box -->
+      <div class="refine-box">
+        <div class="field-label">
+          <span>💬 連續對話微調（保留當前構圖直接修改）</span>
+          <span class="field-hint">點選快捷膠囊或輸入一句話</span>
+        </div>
+
+        <div class="preset-chips" id="quickEditChips"></div>
+
+        <div class="refine-input-row">
+          <input type="text" id="refineInput" placeholder="例如：把背景換成夜晚霓虹、幫主角戴上墨鏡..." />
+          <button class="refine-send-btn" id="refineSendBtn" type="button">微調</button>
+        </div>
+
+        <!-- Version Timeline -->
+        <div id="historySection" style="display:none; flex-direction:column; gap:6px; margin-top:4px;">
+          <span class="field-hint">🕒 版本歷史時間軸（點擊可切換回溯）</span>
+          <div class="history-strip" id="historyStrip"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- API Key Settings Modal -->
+  <div class="modal-backdrop" id="apiModal">
+    <div class="modal-card">
+      <h3 style="margin:0; font-size:1.1rem;">🔑 設定 Google Gemini API Key</h3>
+      <p style="margin:0; font-size:0.84rem; color:var(--text-muted);">
+        本應用程式採純前端零後端架構，您的金鑰僅加密儲存於本機瀏覽器的 <code>localStorage</code>，直接連線至 Google 官方 API，不會經過任何第三方伺服器。
+      </p>
+      <div class="field-group">
+        <label class="field-label" for="apiKeyInput">Gemini API Key</label>
+        <input type="password" id="apiKeyInput" placeholder="貼上 AIzaSy 開頭的金鑰..." />
+      </div>
+      <div style="font-size:0.78rem; color:var(--text-muted);">
+        尚未取得金鑰？可前往 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--accent-blue);">Google AI Studio</a> 免費申請。
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px;">
+        <button class="link-btn" id="clearApiKeyBtn" type="button">清除金鑰</button>
+        <button class="link-btn" id="closeApiModalBtn" type="button">取消</button>
+        <button class="refine-send-btn" id="saveApiKeyBtn" type="button" style="padding:8px 16px;">儲存設定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner"></div>
+    <div id="loadingTitle" style="font-size:1.05rem; font-weight:700;">Gemini 正在繪製您的靈感...</div>
+    <div id="loadingSub" style="font-size:0.84rem; color:var(--text-muted);">結合多模態視覺理解與光影構圖中，約需 5～12 秒</div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 10 大熱門應用領域與主題配置庫 (包含 YouTube 封面與雙模式排版規則)
+    // =========================================================================
+    const THEMES = [
+      {
+        id: "youtube",
+        category: "media",
+        icon: "🎬",
+        badge: "🔥 創作者必備",
+        hot: true,
+        title: "YouTube 封面與影音縮圖",
+        desc: "自動鎖定 16:9 寬螢幕構圖，主體人物放大突顯情緒，並預留高對比繁中大標題空間。",
+        highlight: "16:9 爆款排版・繁中大字精準渲染",
+        defaultRatio: "16:9",
+        typographyMode: "poster",
+        headlineLabel: "封面吸睛大標題",
+        subheadlineLabel: "角落小標籤（如：實測！、必看）",
+        promptLabel: "封面主角表情與背景畫面描述",
+        refLabels: ["頻道主頭像/表情", "背景場景參考", "構圖/風格參考"],
+        example: {
+          headline: "AI 繪圖徹底進化！",
+          subheadline: "實測驚呆",
+          prompt: "一位戴著黑框眼鏡的年輕科技創作者在畫面右側露出震驚張嘴的表情，雙手抱頭，左側漂浮著發光的全息影像畫布與未來感數位藝術作品，背景為深藍色科技工作室散景燈光，戲劇性邊緣光"
+        },
+        styles: [
+          { id: "yt_viral", label: "🔥 高對比驚訝爆款風", modifier: "High-click-through-rate YouTube thumbnail style, dramatic rim lighting, vibrant saturated colors, sharp subject separation, dynamic depth of field, energetic studio lighting" },
+          { id: "yt_tech", label: "💻 3C 科技評測質感風", modifier: "Clean modern tech review YouTube thumbnail, sleek dark slate and cyan neon accents, crisp product lighting, futuristic UI glow, ultra-sharp focus" },
+          { id: "yt_gaming", label: "🎮 遊戲實況熱血特效風", modifier: "Explosive gaming YouTube thumbnail art, intense action lighting, glowing sparks, cinematic lens flare, high-energy contrast" },
+          { id: "yt_vlog", label: "🌿 Vlog 日系清新生活風", modifier: "Warm aesthetic lifestyle YouTube vlog thumbnail, soft natural golden hour sunlight, airy film photography tone, clean composition" }
+        ],
+        quickEdits: [
+          "😱 讓人物表情更誇張驚訝",
+          "💛 把標題文字改成亮黃色加粗黑邊",
+          "⚡ 背景加上動態速度線與光效",
+          "🔍 主體人物邊緣加上白色發光描邊"
+        ]
+      },
+      {
+        id: "social",
+        category: "media",
+        icon: "📱",
+        badge: "社群吸粉",
+        hot: false,
+        title: "IG 社群貼文與限動視覺",
+        desc: "專為 Instagram 貼文與限時動態設計，兼具雜誌感留白排版與高質感視覺氛圍。",
+        highlight: "雜誌感排版・IG / Reels 黃金比例",
+        defaultRatio: "1:1",
+        typographyMode: "poster",
+        headlineLabel: "貼文主標語 / 金句",
+        subheadlineLabel: "副標題 / 帳號浮標",
+        promptLabel: "畫面氛圍與視覺元素描述",
+        refLabels: ["人物/商品主體", "風格參考圖", "品牌色調參考"],
+        example: {
+          headline: "週末慢活咖啡時光",
+          subheadline: "TAIPEI CAFE GUIDE",
+          prompt: "陽光灑落在木質咖啡桌上的手沖精品咖啡與可頌麵包，窗外有綠意樹影搖曳，溫暖治癒的底片攝影質感，上方保留乾淨明亮的奶油色留白空間"
+        },
+        styles: [
+          { id: "ig_mag", label: "📖 韓系質感雜誌風", modifier: "Minimalist Korean editorial magazine aesthetic, soft diffused daylight, warm neutral beige and cream tones, clean negative space" },
+          { id: "ig_pop", label: "🌈 潮流撞色波普風", modifier: "Vibrant contemporary graphic design, bold pastel and neon color blocking, playful modern typography layout" },
+          { id: "ig_film", label: "🎞️ 復古底片生活感", modifier: "35mm Kodak Portra 400 film photography, gentle grain, nostalgic warm sunlight, candid lifestyle mood" }
+        ],
+        quickEdits: [
+          "☀️ 整體光線調得更溫暖明亮",
+          "🌸 增加一點前景花朵虛化散景",
+          "✨ 文字排版改為更簡約的白色細字",
+          "📐 調整構圖讓文字閱讀更清晰"
+        ]
+      },
+      {
+        id: "poster",
+        category: "business",
+        icon: "🎪",
+        badge: "商業宣傳",
+        hot: false,
+        title: "活動海報與主視覺傳單",
+        desc: "發揮 Gemini 多語系長字串渲染優勢，自動在構圖中規劃負空間並精準呈現繁中標題。",
+        highlight: "繁中標題精準渲染・商業級海報構圖",
+        defaultRatio: "3:4",
+        typographyMode: "poster",
+        headlineLabel: "海報主標題",
+        subheadlineLabel: "活動時間 / 副標題",
+        promptLabel: "海報主視覺插畫或攝影內容",
+        refLabels: ["主視覺元素參考", "品牌識別/吉祥物", "版面風格參考"],
+        example: {
+          headline: "2026 星空音樂祭",
+          subheadline: "12.24 台北華山文創園區・免費入場",
+          prompt: "夏夜星空下的戶外草地音樂會舞台，溫暖的串燈與發光音符飄向銀河，插畫與夢幻光影結合，海報上方夜空預留整潔深藍空間放置活動標題"
+        },
+        styles: [
+          { id: "pos_modern", label: "🎨 現代藝術插畫海報", modifier: "Contemporary commercial event poster illustration, rich layered textures, balanced visual hierarchy, clean negative space for typography" },
+          { id: "pos_lux", label: "✨ 精緻燙金典雅風", modifier: "Luxury editorial poster design, deep emerald and champagne gold foil accents, refined dramatic studio lighting" },
+          { id: "pos_fest", label: "🎉 活力節慶市集風", modifier: "Vibrant festival key visual poster, warm festive lanterns, joyful dynamic composition, crisp modern graphic layout" }
+        ],
+        quickEdits: [
+          "🎆 夜空增加絢麗煙火與光點",
+          "🔤 主標題改為立體金屬發光質感",
+          "🎨 整體色調調整為更活潑的暖色系",
+          "🖼️ 讓文字背景區域更乾淨好閱讀"
+        ]
+      },
+      {
+        id: "logo",
+        category: "business",
+        icon: "🏷️",
+        badge: "品牌識別",
+        hot: false,
+        title: "品牌 Logo 與貼紙套組",
+        desc: "快速生成簡潔有力的品牌標誌、文創徽章或白色模切邊框貼紙。",
+        highlight: "向量感簡潔線條・純色乾淨背景",
+        defaultRatio: "1:1",
+        typographyMode: "poster",
+        headlineLabel: "品牌英文或中文名稱",
+        subheadlineLabel: "標語 Slogan（可留空）",
+        promptLabel: "Logo 圖形概念與代表元素",
+        refLabels: ["草圖/靈感參考", "吉祥物參考", "配色風格參考"],
+        example: {
+          headline: "STAR BREW",
+          subheadline: "ROASTERY",
+          prompt: "一隻可愛的太空柴犬抱著熱騰騰的咖啡杯，簡潔現代的幾何徽章標誌設計，粗細均勻的流暢線條，溫暖琥珀棕與深海軍藍配色，純白乾淨背景"
+        },
+        styles: [
+          { id: "logo_vec", label: "✒️ 現代極簡幾何向量風", modifier: "Minimalist modern vector logo design, clean bold geometric shapes, flat crisp colors, solid pure white background, scalable brand identity" },
+          { id: "logo_sticker", label: "🩹 可愛白色模切貼紙風", modifier: "Die-cut vinyl sticker design with thick clean white border, charming expressive illustration, vibrant colors on neutral light gray background" },
+          { id: "logo_emblem", label: "🛡️ 復古職人徽章風", modifier: "Vintage craft badge emblem logo, fine linework, classic heritage typography, balanced circular stamp composition" }
+        ],
+        quickEdits: [
+          "⚪ 加上一圈白色模切貼紙外框",
+          "🎯 線條再簡化得更俐落現代",
+          "🎨 改為黑金極簡高級配色",
+          "🧹 移除多餘裝飾只保留核心圖標"
+        ]
+      },
+      {
+        id: "product",
+        category: "business",
+        icon: "🛍️",
+        badge: "電商神器",
+        hot: true,
+        title: "電商商品棚拍與換景",
+        desc: "上傳產品實拍照，Gemini 自動保留包裝細節並匹配自然光影、倒影與高級場景。",
+        highlight: "保留商品包裝文字・自動光影融合",
+        defaultRatio: "1:1",
+        typographyMode: "clean",
+        promptLabel: "商品擺放的理想場景與光影氛圍",
+        refLabels: ["上傳商品實拍照", "指定背景場景圖", "材質/光影參考"],
+        example: {
+          prompt: "一瓶精緻的玻璃精華液保養品放置在天然大理石岩石上，周圍有清澈水波紋與清晨露珠，陽光透過熱帶植物葉片灑下柔和光斑，商業微距棚拍質感"
+        },
+        styles: [
+          { id: "prod_nature", label: "🌿 自然岩石水波棚拍", modifier: "High-end commercial product photography on natural travertine stone with gentle water ripples, soft morning sunlight caustics, 85mm macro lens" },
+          { id: "prod_studio", label: "💡 極簡幾何柔光箱", modifier: "Minimalist studio commercial product shot on matte architectural pedestals, soft diffused three-point studio lighting, crisp subtle shadows" },
+          { id: "prod_home", label: "🏡 溫馨居家生活情境", modifier: "Authentic lifestyle product photography in a sunlit modern living room, warm natural wood textures, shallow depth of field" }
+        ],
+        quickEdits: [
+          "💧 在表面與周圍加上晶瑩水珠",
+          "🌅 光線改成溫暖的夕陽金色斜射光",
+          "🌫️ 背景景深再虛化一點突顯商品",
+          "✨ 提升玻璃與金屬材質的高光質感"
+        ]
+      },
+      {
+        id: "infographic",
+        category: "business",
+        icon: "📊",
+        badge: "知識推理",
+        hot: false,
+        title: "科普圖解與資訊圖表",
+        desc: "結合 Gemini 世界知識庫與邏輯推理能力，生成結構清晰的剖面圖、流程圖與教學插畫。",
+        highlight: "知識庫推理・結構化圖解視覺化",
+        defaultRatio: "16:9",
+        typographyMode: "poster",
+        headlineLabel: "圖表大標題",
+        subheadlineLabel: "副標題 / 單元名稱",
+        promptLabel: "想視覺化的知識主題、結構或原理",
+        refLabels: ["草圖結構參考", "風格參考圖", "配色參考圖"],
+        example: {
+          headline: "手沖咖啡黃金萃取原理",
+          subheadline: "POUR-OVER EXTRACTION GUIDE",
+          prompt: "精緻的 3D 等距剖面圖解插畫，展示手沖咖啡濾杯、濾紙、咖啡粉層與熱水流過萃取的物理過程，旁有清晰標示水溫 92°C、悶蒸與萃取層次，米白乾淨背景"
+        },
+        styles: [
+          { id: "info_iso", label: "🧊 3D 等距剖面圖解風", modifier: "Clean 3D isometric cutaway educational infographic illustration, crisp technical labels, soft studio lighting, organized visual layout on clean light background" },
+          { id: "info_flat", label: "📐 現代扁平向量資訊圖", modifier: "Modern flat vector editorial infographic, clean icons, clear visual hierarchy, harmonious pastel and navy palette" },
+          { id: "info_sketch", label: "📓 達文西手繪筆記風", modifier: "Detailed scientific field-journal illustration on textured cream paper, fine ink pen crosshatching and subtle watercolor wash" }
+        ],
+        quickEdits: [
+          "🔍 放大核心剖面細節看得更清楚",
+          "🎨 配色改為更有科技感的深藍與青色",
+          "📝 讓標籤文字與箭頭指示更整齊",
+          "🧹 簡化背景讓重點一目了然"
+        ]
+      },
+      {
+        id: "character",
+        category: "art",
+        icon: "🦸",
+        badge: "角色鎖定",
+        hot: true,
+        title: "角色連環畫與一致性設定",
+        desc: "上傳角色參考圖或生成首位主角，在後續不同動作與場景中維持五官與服裝高度一致。",
+        highlight: "跨場景角色一致性・三視圖/表情包",
+        defaultRatio: "16:9",
+        typographyMode: "clean",
+        promptLabel: "角色的造型特徵與當前動作場景",
+        refLabels: ["主角定裝參考圖", "新場景環境參考", "畫風參考圖"],
+        example: {
+          prompt: "一位穿著青藍色連帽披風、背著發光機械羅盤的少年冒險家，站在雲海之上的古代浮空遺跡石橋上回頭微笑，日系動畫電影質感，壯闊雲層與丁達爾光束"
+        },
+        styles: [
+          { id: "char_anime", label: "🎬 日系劇場版動畫風", modifier: "High-budget modern Japanese theatrical anime art, crisp cel-shaded character linework, lush painterly sky and volumetric sunbeams" },
+          { id: "char_3d", label: "🧸 3D 動畫電影公仔風", modifier: "Stylized 3D animated feature film character render, expressive subsurface skin scattering, tactile fabric textures, soft cinematic rim light" },
+          { id: "char_sheet", label: "📋 角色三視圖設定稿", modifier: "Character turnaround concept art sheet showing front, side, and back views in neutral A-pose, consistent outfit details, clean studio backdrop" }
+        ],
+        quickEdits: [
+          "😄 讓主角擺出揮手大笑的動作",
+          "🌙 場景切換成同一角色的夜晚營火旁",
+          "📋 轉換成正面、側面、背面三視圖設定稿",
+          "⚔️ 幫主角加上發光的魔法道具"
+        ]
+      },
+      {
+        id: "art",
+        category: "art",
+        icon: "🖼️",
+        badge: "純淨無字",
+        hot: false,
+        title: "純藝術插畫與滿版桌布",
+        desc: "強制啟動「純畫面無文字模式」，徹底杜絕偽文字與浮水印，輸出 100% 滿版純淨藝術。",
+        highlight: "無文字無邊框・大師級藝術流派",
+        defaultRatio: "16:9",
+        typographyMode: "clean",
+        promptLabel: "心中的藝術畫面與意境描述",
+        refLabels: ["構圖參考圖", "畫風筆觸參考", "色彩氛圍參考"],
+        example: {
+          prompt: "雲霧繚繞的東方高山峽谷與奔騰瀑布，金色晨曦穿透墨色雲層灑在水面上，大氣磅礴的抽象山水意境"
+        },
+        styles: [
+          { id: "contemporary_ink", label: "🖌️ 當代抽象水墨", modifier: "Contemporary abstract ink painting, expressive sumi ink washes blended with luminous mineral pigments, dynamic brushwork, atmospheric mist, accents of ochre and cerulean blue" },
+          { id: "cubism", label: "🔷 立體主義幾何", modifier: "Analytical and synthetic Cubism oil painting, fragmented geometric facets, interlocking planes, simultaneous multiple perspectives, tactile canvas impasto" },
+          { id: "fauvism", label: "🎨 野獸派奔放色彩", modifier: "Fauvism expressive oil painting, bold unblended visible brushstrokes, vibrant non-naturalistic pure colors, electric ultramarine, vermilion red, and cadmium yellow" },
+          { id: "surrealism", label: "🕰️ 超現實夢境", modifier: "Fine art Surrealism painting, dreamlike juxtaposition of impossible objects, hyper-detailed realistic textures, infinite horizon, golden hour shadows" },
+          { id: "cyberpunk", label: "🌃 賽博龐克霓虹", modifier: "Cyberpunk futuristic concept art, rain-slicked asphalt reflections, atmospheric volumetric fog, high-contrast neon magenta and cyan rim lighting" }
+        ],
+        quickEdits: [
+          "🎨 筆觸再更奔放、色彩對比更強烈",
+          "🌅 整體氛圍改為黃昏紫紅色晚霞",
+          "🌫️ 增加山嵐雲霧的流動層次感",
+          "✨ 畫面細節更精緻豐富"
+        ]
+      },
+      {
+        id: "interior",
+        category: "utility",
+        icon: "🏠",
+        badge: "空間改造",
+        hot: false,
+        title: "室內空間軟裝改造",
+        desc: "上傳現有房間照片，保留原有牆面與窗戶結構，一鍵預覽北歐無印、侘寂或現代輕奢裝潢。",
+        highlight: "保留房間格局・一鍵更換裝潢風格",
+        defaultRatio: "16:9",
+        typographyMode: "clean",
+        promptLabel: "想改造的空間類型與理想氛圍",
+        refLabels: ["上傳現有房間照片", "喜歡的家具風格圖", "材質色板參考"],
+        example: {
+          prompt: "陽光充足的現代客廳改造，保留原有大面落地窗結構，換上淺橡木地板、米白色亞麻布藝沙發、原木茶幾與大型龜背芋盆栽，溫暖治癒的日式無印良品風格"
+        },
+        styles: [
+          { id: "int_muji", label: "🪵 日式無印原木風", modifier: "Warm Japanese Muji minimalist interior design photography, light oak wood, white linen sofa, indoor greenery, soft natural window sunlight, architectural digest quality" },
+          { id: "int_wabi", label: "🪨 靜謐侘寂微水泥風", modifier: "Serene Wabi-Sabi interior design, textured limewash plaster walls, organic travertine coffee table, warm indirect architectural lighting" },
+          { id: "int_lux", label: "🛋️ 現代義式輕奢風", modifier: "Contemporary Italian luxury living room interior, warm walnut paneling, bouclé curved armchair, marble accents, sophisticated evening ambient lighting" }
+        ],
+        quickEdits: [
+          "🌿 多增加幾盆大型室內觀葉植物",
+          "💡 切換成傍晚開啟溫暖間接燈光的氛圍",
+          "🪵 地板與家具換成更溫潤的胡桃木色",
+          "🖼️ 牆面掛上一幅極簡抽象掛畫"
+        ]
+      },
+      {
+        id: "photo_edit",
+        category: "utility",
+        icon: "🪄",
+        badge: "多圖融合",
+        hot: false,
+        title: "智慧照片修圖與多圖融合",
+        desc: "自由上傳最多 3 張圖片，進行人物換背景、服裝材質轉移或合成奇幻場景。",
+        highlight: "三槽位多圖合成・自然語言無痕修圖",
+        defaultRatio: "1:1",
+        typographyMode: "clean",
+        promptLabel: "告訴 Gemini 如何融合或修改這些圖片",
+        refLabels: ["圖 1：主體人物/物件", "圖 2：目標場景背景", "圖 3：服裝/風格參考"],
+        example: {
+          prompt: "將第一張圖中的主角自然融入第二張圖的雪山星空營地場景中，並為主角換上保暖的復古針織毛衣，臉部光影與營火暖光完美匹配"
+        },
+        styles: [
+          { id: "edit_real", label: "📷 寫實自然光影融合", modifier: "Seamless photorealistic compositing, matching color temperature, ambient occlusion shadows, natural film grain, 50mm lens photography" },
+          { id: "edit_cine", label: "🎥 電影感戲劇調色", modifier: "Cinematic movie still color grading, anamorphic depth of field, dramatic rim lighting, rich atmospheric contrast" }
+        ],
+        quickEdits: [
+          "🌤️ 讓主角臉上的光影與背景更自然融合",
+          "🕶️ 幫主角加上一副時尚墨鏡",
+          "❄️ 背景加上細雪飄落的浪漫氛圍",
+          "📸 整體畫質銳利化並提升電影感"
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. App State Management
+    // =========================================================================
+    const state = {
+      apiKey: localStorage.getItem("gemcanvas_gemini_api_key") || "",
+      currentStep: 1,
+      selectedThemeId: "youtube",
+      selectedStyleId: "yt_viral",
+      refImages: [null, null, null], // { base64, mimeType, dataUrl }
+      conversationHistory: [], // Multi-turn Gemini contents array
+      versions: [], // { id, dataUrl, base64, mimeType, label, historySnapshot }
+      activeVersionIndex: -1
+    };
+
+    // =========================================================================
+    // 3. DOM References
+    // =========================================================================
+    const $ = (id) => document.getElementById(id);
+
+    // =========================================================================
+    // 4. Initialization & Event Listeners
+    // =========================================================================
+    function init() {
+      updateApiStatusUI();
+      renderThemeGrid("all");
+      selectTheme("youtube", false);
+
+      // Stepper navigation
+      document.querySelectorAll(".step-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const targetStep = Number(btn.dataset.step);
+          if (targetStep === 3 && state.versions.length === 0) {
+            showToast("請先在步驟 2 生成一張作品喔！");
+            return;
+          }
+          goToStep(targetStep);
+        });
+      });
+
+      // Category filter pills
+      document.querySelectorAll(".filter-pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          document.querySelectorAll(".filter-pill").forEach((p) => p.classList.remove("active"));
+          pill.classList.add("active");
+          renderThemeGrid(pill.dataset.cat);
+        });
+      });
+
+      $("backToStep1Btn").addEventListener("click", () => goToStep(1));
+      $("fillExampleBtn").addEventListener("click", fillThemeExample);
+      $("aiEnhanceBtn").addEventListener("click", handleAiEnhancePrompt);
+      $("generateBtn").addEventListener("click", handleInitialGenerate);
+      $("refineSendBtn").addEventListener("click", handleFollowUpRefine);
+      $("refineInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") handleFollowUpRefine();
+      });
+
+      // Live prompt preview update
+      ["headlineInput", "subheadlineInput", "promptInput", "aspectRatioSelect"].forEach((id) => {
+        $(id).addEventListener("input", updateCompiledPromptPreview);
+      });
+
+      // Canvas actions
+      $("downloadBtn").addEventListener("click", downloadCurrentImage);
+      $("lockSubjectBtn").addEventListener("click", lockCurrentAsSubject);
+
+      // Press & hold to compare previous version
+      const compareBtn = $("compareHoldBtn");
+      const showPrev = () => {
+        if (state.activeVersionIndex > 0) {
+          const prev = state.versions[state.activeVersionIndex - 1];
+          $("resultImage").src = prev.dataUrl;
+          $("compareBadge").style.display = "block";
+        }
+      };
+      const showCurr = () => {
+        if (state.activeVersionIndex >= 0) {
+          const curr = state.versions[state.activeVersionIndex];
+          $("resultImage").src = curr.dataUrl;
+          $("compareBadge").style.display = "none";
+        }
+      };
+      compareBtn.addEventListener("mousedown", showPrev);
+      compareBtn.addEventListener("mouseup", showCurr);
+      compareBtn.addEventListener("mouseleave", showCurr);
+      compareBtn.addEventListener("touchstart", (e) => { e.preventDefault(); showPrev(); });
+      compareBtn.addEventListener("touchend", showCurr);
+
+      // API Key modal
+      $("openApiModalBtn").addEventListener("click", () => {
+        $("apiKeyInput").value = state.apiKey;
+        $("apiModal").classList.add("active");
+      });
+      $("closeApiModalBtn").addEventListener("click", () => $("apiModal").classList.remove("active"));
+      $("saveApiKeyBtn").addEventListener("click", () => {
+        const val = $("apiKeyInput").value.trim();
+        state.apiKey = val;
+        if (val) {
+          localStorage.setItem("gemcanvas_gemini_api_key", val);
+          showToast("✅ API Key 已安全儲存於本機瀏覽器");
+        } else {
+          localStorage.removeItem("gemcanvas_gemini_api_key");
+        }
+        updateApiStatusUI();
+        $("apiModal").classList.remove("active");
+      });
+      $("clearApiKeyBtn").addEventListener("click", () => {
+        $("apiKeyInput").value = "";
+        state.apiKey = "";
+        localStorage.removeItem("gemcanvas_gemini_api_key");
+        updateApiStatusUI();
+        showToast("已清除本機儲存的 API Key");
+      });
+    }
+
+    function updateApiStatusUI() {
+      const dot = $("apiStatusDot");
+      const text = $("apiStatusText");
+      if (state.apiKey && state.apiKey.startsWith("AIza")) {
+        dot.classList.add("ready");
+        text.textContent = "API 已就緒";
+      } else {
+        dot.classList.remove("ready");
+        text.textContent = "設定 API Key";
+      }
+    }
+
+    function goToStep(step) {
+      state.currentStep = step;
+      document.querySelectorAll(".step-tab").forEach((tab) => {
+        const s = Number(tab.dataset.step);
+        tab.classList.toggle("active", s === step);
+        tab.classList.toggle("completed", s < step);
+      });
+      document.querySelectorAll(".step-panel").forEach((panel, idx) => {
+        panel.classList.toggle("active", idx + 1 === step);
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // =========================================================================
+    // 5. Render Theme Cards & Step 2 Form
+    // =========================================================================
+    function renderThemeGrid(categoryFilter) {
+      const grid = $("themeGrid");
+      grid.innerHTML = "";
+      const filtered = categoryFilter === "all"
+        ? THEMES
+        : THEMES.filter((t) => t.category === categoryFilter);
+
+      filtered.forEach((theme) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = `theme-card ${theme.hot ? "hot" : ""} ${theme.id === state.selectedThemeId ? "selected" : ""}`;
+        card.innerHTML = `
+          <div class="theme-card-top">
+            <span class="theme-icon">${theme.icon}</span>
+            <span class="theme-badge">${theme.badge}</span>
+          </div>
+          <h2 class="theme-title">${theme.title}</h2>
+          <p class="theme-desc">${theme.desc}</p>
+          <div class="theme-highlight">✨ ${theme.highlight}</div>
+        `;
+        card.addEventListener("click", () => selectTheme(theme.id, true));
+        grid.appendChild(card);
+      });
+    }
+
+    function selectTheme(themeId, autoAdvance = true) {
+      const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
+      state.selectedThemeId = theme.id;
+      state.selectedStyleId = theme.styles[0].id;
+
+      // Update Step 1 selection visuals
+      document.querySelectorAll(".theme-card").forEach((c) => {
+        c.classList.toggle("selected", c.querySelector(".theme-title").textContent === theme.title);
+      });
+
+      // Update Step 2 banner & fields
+      $("bannerIcon").textContent = theme.icon;
+      $("bannerTitle").textContent = theme.title;
+      $("bannerHighlight").textContent = theme.highlight;
+      $("promptLabel").textContent = theme.promptLabel;
+      $("aspectRatioSelect").value = theme.defaultRatio;
+
+      if (theme.typographyMode === "poster") {
+        $("typographyFields").style.display = "flex";
+        $("headlineLabel").textContent = theme.headlineLabel || "主標題文字";
+        $("subheadlineLabel").textContent = theme.subheadlineLabel || "副標題文字";
+      } else {
+        $("typographyFields").style.display = "none";
+      }
+
+      // Render Style Chips
+      const chipsBox = $("styleChipsContainer");
+      chipsBox.innerHTML = "";
+      theme.styles.forEach((st) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = `preset-chip ${st.id === state.selectedStyleId ? "active" : ""}`;
+        chip.textContent = st.label;
+        chip.addEventListener("click", () => {
+          state.selectedStyleId = st.id;
+          chipsBox.querySelectorAll(".preset-chip").forEach((el) => el.classList.remove("active"));
+          chip.classList.add("active");
+          updateCompiledPromptPreview();
+        });
+        chipsBox.appendChild(chip);
+      });
+
+      // Render Reference Slots
+      renderRefSlots(theme.refLabels);
+
+      // Render Quick Edit Chips for Step 3
+      const editBox = $("quickEditChips");
+      editBox.innerHTML = "";
+      theme.quickEdits.forEach((editText) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "preset-chip";
+        chip.textContent = editText;
+        chip.addEventListener("click", () => {
+          $("refineInput").value = editText.replace(/^[^一-龥A-Za-z0-9]+/, "").trim();
+          handleFollowUpRefine();
+        });
+        editBox.appendChild(chip);
+      });
+
+      updateCompiledPromptPreview();
+      if (autoAdvance) goToStep(2);
+    }
+
+    function renderRefSlots(labels) {
+      const container = $("refSlotsContainer");
+      container.innerHTML = "";
+      labels.forEach((label, idx) => {
+        const slot = document.createElement("div");
+        slot.className = "ref-slot";
+        const imgData = state.refImages[idx];
+
+        if (imgData) {
+          slot.innerHTML = `
+            <img src="${imgData.dataUrl}" alt="${label}" />
+            <span class="ref-slot-overlay">${label}</span>
+            <button type="button" class="ref-remove" title="移除圖片">✕</button>
+          `;
+          slot.querySelector(".ref-remove").addEventListener("click", (e) => {
+            e.stopPropagation();
+            state.refImages[idx] = null;
+            renderRefSlots(labels);
+            updateCompiledPromptPreview();
+          });
+        } else {
+          slot.innerHTML = `
+            <span style="font-size:1.35rem;">📷</span>
+            <strong style="font-size:0.8rem;">${label}</strong>
+            <span style="font-size:0.7rem; color:var(--text-muted);">點擊上傳</span>
+          `;
+        }
+
+        const fileInput = document.createElement("input");
+        fileInput.type = "file";
+        fileInput.accept = "image/*";
+        fileInput.style.display = "none";
+        fileInput.addEventListener("change", async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const compressed = await compressImageFile(file, 1024, 0.85);
+          state.refImages[idx] = compressed;
+          renderRefSlots(labels);
+          updateCompiledPromptPreview();
+        });
+
+        slot.addEventListener("click", () => fileInput.click());
+        container.appendChild(slot);
+        container.appendChild(fileInput);
+      });
+    }
+
+    function fillThemeExample() {
+      const theme = THEMES.find((t) => t.id === state.selectedThemeId);
+      if (!theme) return;
+      if (theme.typographyMode === "poster") {
+        $("headlineInput").value = theme.example.headline || "";
+        $("subheadlineInput").value = theme.example.subheadline || "";
+      }
+      $("promptInput").value = theme.example.prompt || "";
+      updateCompiledPromptPreview();
+      showToast("🎲 已填入該領域爆款示範靈感！");
+    }
+
+    // =========================================================================
+    // 6. Dual-Mode Prompt Compiler Engine
+    // =========================================================================
+    function compilePrompt() {
+      const theme = THEMES.find((t) => t.id === state.selectedThemeId) || THEMES[0];
+      const styleObj = theme.styles.find((s) => s.id === state.selectedStyleId) || theme.styles[0];
+      const ratio = $("aspectRatioSelect").value;
+      const userPrompt = $("promptInput").value.trim() || theme.example.prompt;
+      const headline = $("headlineInput").value.trim();
+      const subheadline = $("subheadlineInput").value.trim();
+
+      const sections = [];
+
+      // 1. Multi-image reference slot anchoring
+      const refDirectives = [];
+      if (state.refImages[0]) {
+        refDirectives.push(`Use the primary subject/identity from reference image 1 (${theme.refLabels[0]}).`);
+      }
+      if (state.refImages[1]) {
+        refDirectives.push(`Adopt the environment/background setting from reference image 2 (${theme.refLabels[1]}).`);
+      }
+      if (state.refImages[2]) {
+        refDirectives.push(`Apply the visual style, texture, and palette from reference image 3 (${theme.refLabels[2]}).`);
+      }
+      if (refDirectives.length > 0) {
+        sections.push(`[REFERENCE IMAGE GUIDANCE]
+${refDirectives.join(" ")}`);
+      }
+
+      // 2. Core visual subject
+      sections.push(`[CORE VISUAL SCENE]
+${userPrompt}`);
+
+      // 3. Art / Visual style modifier
+      sections.push(`[ART DIRECTION & LIGHTING]
+${styleObj.modifier}`);
+
+      // 4. Dual-mode Typography / Cleanliness System Directive
+      if (theme.typographyMode === "clean") {
+        sections.push(
+          `[COMPOSITION & CLEANLINESS DIRECTIVE]
+Full-bleed, edge-to-edge borderless artwork filling 100% of the ${ratio} frame. No white margins, no frames. Pure visual imagery ONLY: strictly NO text, NO letters, NO Chinese characters, NO watermarks, NO signatures, and NO speech bubbles.`
+        );
+      } else {
+        const textLines = [];
+        if (headline) {
+          textLines.push(`Main Headline Text: "${headline}" rendered prominently in clean negative space with bold, high-contrast, easy-to-read typography.`);
+        }
+        if (subheadline) {
+          textLines.push(`Secondary Badge/Subtitle Text: "${subheadline}" rendered cleanly as a complementary graphic tag.`);
+        }
+        if (textLines.length === 0) {
+          textLines.push("Reserve clean intentional negative space in the composition suitable for adding cover typography later.");
+        }
+        sections.push(
+          `[TYPOGRAPHY & COVER LAYOUT DIRECTIVE]
+Design a full-bleed ${ratio} ${theme.id === "youtube" ? "YouTube video thumbnail" : "graphic poster/card"} with strong visual hierarchy and intentional negative space. Render exact Traditional Chinese/English strings inside quotes with 100% stroke accuracy: ${textLines.join(" ")} Do not add random gibberish text.`
+        );
+      }
+
+      return sections.join("
+
+");
+    }
+
+    function updateCompiledPromptPreview() {
+      $("compiledPromptPreview").textContent = compilePrompt();
+    }
+
+    // =========================================================================
+    // 7. Gemini API Integration (Prompt Expansion + Multi-Turn Image Generation)
+    // =========================================================================
+    async function handleAiEnhancePrompt() {
+      if (!ensureApiKey()) return;
+      const rawText = $("promptInput").value.trim();
+      if (!rawText) {
+        fillThemeExample();
+        return;
+      }
+
+      const theme = THEMES.find((t) => t.id === state.selectedThemeId);
+      const styleObj = theme.styles.find((s) => s.id === state.selectedStyleId);
+      setLoading(true, "✨ AI 正在擴寫光影與構圖細節...", "使用極速語言模型豐富你的畫面描述");
+
+      const sysPrompt = `你是 Google Gemini 頂級視覺提示詞架構師。請將使用者簡短的中文畫面構想，擴寫成一段細節豐富、畫面感極強的繁體中文生圖描述（約 60～100 字）。
+規則：
+1. 具體補充主體動作神態、材質細節、光影方向（如側逆光、丁達爾光、柔光箱）與景深層次。
+2. 契合目標風格：「${styleObj.label}」。
+3. ${theme.typographyMode === "clean" ? "不要在畫面中加入任何文字、招牌或標語。" : "在畫面適當位置預留乾淨的負空間，方便放置封面標題文字。"}
+4. 只輸出擴寫後的畫面描述純文字，不要加任何標題、引號或解釋。`;
+
+      try {
+        const expanded = await callGeminiTextWithFallback(sysPrompt, rawText);
+        if (expanded) {
+          $("promptInput").value = expanded;
+          updateCompiledPromptPreview();
+          showToast("✨ 已完成 AI 靈感細節擴寫！");
+        }
+      } catch (err) {
+        showToast("擴寫失敗：" + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function callGeminiTextWithFallback(systemInstruction, userText) {
+      const models = ["gemini-2.5-flash", "gemini-3.1-flash-lite-preview"];
+      let lastErr = null;
+      for (const m of models) {
+        try {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(state.apiKey)}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                contents: [{ role: "user", parts: [{ text: userText }] }],
+                generationConfig: { temperature: 0.7, maxOutputTokens: 300 }
+              })
+            }
+          );
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (text) return text;
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      throw lastErr || new Error("無法連線至文字模型");
+    }
+
+    async function handleInitialGenerate() {
+      if (!ensureApiKey()) return;
+      const finalPrompt = compilePrompt();
+      const ratio = $("aspectRatioSelect").value;
+
+      // Build initial user turn parts (Prompt + uploaded reference images)
+      const userParts = [{ text: finalPrompt }];
+      state.refImages.forEach((img) => {
+        if (img) {
+          userParts.push({
+            inlineData: {
+              mimeType: img.mimeType,
+              data: img.base64
+            }
+          });
+        }
+      });
+
+      const contents = [{ role: "user", parts: userParts }];
+      setLoading(true, "🎨 Gemini 正在繪製您的作品...", "正在結合構圖比例、光影與多模態視覺細節");
+
+      try {
+        const result = await callGeminiImageAPI(contents, ratio);
+        // Reset session versions on fresh generation
+        state.conversationHistory = [
+          ...contents,
+          result.modelContent
+        ];
+        state.versions = [];
+        addVersion(result.imageDataUrl, result.base64, result.mimeType, "初版", state.conversationHistory);
+        goToStep(3);
+        showToast("🎉 作品生成完成！可在下方繼續對話微調");
+      } catch (err) {
+        showToast("❌ 生成失敗：" + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function handleFollowUpRefine() {
+      if (!ensureApiKey()) return;
+      const instruction = $("refineInput").value.trim();
+      if (!instruction) {
+        showToast("請輸入想修改的內容，或點選上方快捷膠囊");
+        return;
+      }
+
+      const theme = THEMES.find((t) => t.id === state.selectedThemeId);
+      const ratio = $("aspectRatioSelect").value;
+      const guard = theme.typographyMode === "clean"
+        ? "Keep the composition full-bleed and borderless without adding any text or watermarks."
+        : "Preserve existing Traditional Chinese typography legibility and clean poster layout.";
+
+      const editPrompt = `Modify the current image according to this request: ${instruction}. Maintain the main subject identity and overall composition unless asked to change. ${guard}`;
+
+      // Branch from active version's conversation history
+      const baseHistory = JSON.parse(JSON.stringify(state.versions[state.activeVersionIndex].historySnapshot));
+      baseHistory.push({
+        role: "user",
+        parts: [{ text: editPrompt }]
+      });
+
+      setLoading(true, "🪄 正在根據你的指令局部微調...", `「${instruction}」`);
+
+      try {
+        const result = await callGeminiImageAPI(baseHistory, ratio);
+        const updatedHistory = [...baseHistory, result.modelContent];
+        state.conversationHistory = updatedHistory;
+        addVersion(
+          result.imageDataUrl,
+          result.base64,
+          result.mimeType,
+          `微調 ${state.versions.length}`,
+          updatedHistory
+        );
+        $("refineInput").value = "";
+        showToast("✨ 微調完成！按住「對比上一版」可查看差異");
+      } catch (err) {
+        showToast("❌ 微調失敗：" + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function callGeminiImageAPI(contents, aspectRatio) {
+      const selectedModel = $("modelSelect").value;
+      // Fallback chain ensures compatibility across API key tiers
+      const candidateModels = Array.from(new Set([
+        selectedModel,
+        "gemini-2.5-flash-image",
+        "gemini-3.1-flash-image-preview"
+      ]));
+
+      let lastError = null;
+
+      for (const model of candidateModels) {
+        // First try with explicit imageConfig.aspectRatio, then fallback without imageConfig if unsupported
+        const configs = [
+          { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio } },
+          { responseModalities: ["TEXT", "IMAGE"] }
+        ];
+
+        for (const genConfig of configs) {
+          try {
+            const response = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(state.apiKey)}`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  contents,
+                  generationConfig: genConfig
+                })
+              }
+            );
+
+            const data = await response.json();
+            if (!response.ok) {
+              const msg = data.error?.message || `HTTP ${response.status}`;
+              // If aspectRatio parameter rejected, retry inner loop without imageConfig
+              if (msg.toLowerCase().includes("imageconfig") || msg.toLowerCase().includes("aspect")) {
+                lastError = new Error(msg);
+                continue;
+              }
+              throw new Error(msg);
+            }
+
+            const modelContent = data?.candidates?.[0]?.content;
+            const parts = modelContent?.parts || [];
+            const imagePart = parts.find((p) => p.inlineData && p.inlineData.data);
+
+            if (!imagePart) {
+              const textFallback = parts.find((p) => p.text)?.text;
+              throw new Error(textFallback || "模型未回傳圖片資料，請嘗試調整描述詞");
+            }
+
+            const mimeType = imagePart.inlineData.mimeType || "image/png";
+            const base64 = imagePart.inlineData.data;
+            return {
+              imageDataUrl: `data:${mimeType};base64,${base64}`,
+              base64,
+              mimeType,
+              modelContent
+            };
+          } catch (err) {
+            lastError = err;
+            // Break inner config loop to try next fallback model if 404/not found
+            if (err.message.includes("404") || err.message.toLowerCase().includes("not found")) {
+              break;
+            }
+          }
+        }
+      }
+
+      throw lastError || new Error("生圖請求失敗，請確認 API Key 權限與網路連線");
+    }
+
+    // =========================================================================
+    // 8. Version Timeline, Comparison & Export Utilities
+    // =========================================================================
+    function addVersion(dataUrl, base64, mimeType, label, historySnapshot) {
+      state.versions.push({
+        id: Date.now(),
+        dataUrl,
+        base64,
+        mimeType,
+        label,
+        historySnapshot: JSON.parse(JSON.stringify(historySnapshot))
+      });
+      switchToVersion(state.versions.length - 1);
+    }
+
+    function switchToVersion(index) {
+      state.activeVersionIndex = index;
+      const ver = state.versions[index];
+      $("resultImage").src = ver.dataUrl;
+      $("compareBadge").style.display = "none";
+      $("compareHoldBtn").style.display = index > 0 ? "inline-flex" : "none";
+
+      const strip = $("historyStrip");
+      const section = $("historySection");
+      if (state.versions.length > 0) {
+        section.style.display = "flex";
+        strip.innerHTML = "";
+        state.versions.forEach((v, idx) => {
+          const item = document.createElement("div");
+          item.className = `history-thumb ${idx === index ? "active" : ""}`;
+          item.innerHTML = `
+            <img src="${v.dataUrl}" alt="${v.label}" />
+            <span class="history-tag">${v.label}</span>
+          `;
+          item.addEventListener("click", () => switchToVersion(idx));
+          strip.appendChild(item);
+        });
+      }
+    }
+
+    function lockCurrentAsSubject() {
+      if (state.activeVersionIndex < 0) return;
+      const ver = state.versions[state.activeVersionIndex];
+      state.refImages[0] = {
+        base64: ver.base64,
+        mimeType: ver.mimeType,
+        dataUrl: ver.dataUrl
+      };
+      const theme = THEMES.find((t) => t.id === state.selectedThemeId);
+      renderRefSlots(theme.refLabels);
+      updateCompiledPromptPreview();
+      goToStep(2);
+      showToast("🔒 已將此作品鎖定至「參考圖 1」，可繼續繪製新場景！");
+    }
+
+    function downloadCurrentImage() {
+      if (state.activeVersionIndex < 0) return;
+      const ver = state.versions[state.activeVersionIndex];
+      const ext = ver.mimeType.includes("jpeg") ? "jpg" : "png";
+      const link = document.createElement("a");
+      link.href = ver.dataUrl;
+      link.download = `GemCanvas_${state.selectedThemeId}_${Date.now()}.${ext}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast("💾 圖片已開始下載！");
+    }
+
+    function compressImageFile(file, maxDim = 1024, quality = 0.85) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL("image/jpeg", quality);
+            const base64 = dataUrl.split(",")[1];
+            resolve({ base64, mimeType: "image/jpeg", dataUrl });
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function ensureApiKey() {
+      if (!state.apiKey) {
+        $("apiModal").classList.add("active");
+        showToast("請先輸入您的 Google Gemini API Key");
+        return false;
+      }
+      return true;
+    }
+
+    function setLoading(isLoading, title = "", sub = "") {
+      const overlay = $("loadingOverlay");
+      if (isLoading) {
+        $("loadingTitle").textContent = title;
+        $("loadingSub").textContent = sub;
+        overlay.classList.add("active");
+      } else {
+        overlay.classList.remove("active");
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    // Boot application
+    init();
+  </script>
+</body>
+</html>
