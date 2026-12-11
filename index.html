@@ -467,10 +467,50 @@
       transition: all 0.18s;
     }
 
+    .preset-chip:hover {
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #e2e8f0;
+    }
+
     .preset-chip.active {
       border-color: var(--accent-blue);
       background: rgba(56, 189, 248, 0.18);
       color: #ffffff;
+    }
+
+    .preset-chip.amber.active {
+      border-color: var(--accent-amber);
+      background: rgba(245, 158, 11, 0.2);
+      color: #fef3c7;
+    }
+
+    .preset-chip.emerald.active {
+      border-color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.2);
+      color: #d1fae5;
+    }
+
+    /* Layout & Typography Control Card */
+    .layout-control-card {
+      background: rgba(13, 21, 38, 0.65);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .layout-summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.08);
+      padding: 7px 10px;
+      border-radius: 8px;
     }
 
     .ref-slots {
@@ -1044,6 +1084,7 @@
           <button class="helper-btn magic" id="aiEnhanceBtn" type="button">✨ AI 幫我擴寫細節</button>
         </div>
 
+        <!-- Typography Inputs (Shown for Poster/Cover Themes) -->
         <div id="typographyFields" style="display:none; flex-direction:column; gap:12px;">
           <div class="row-2col">
             <div class="field-group">
@@ -1057,6 +1098,7 @@
           </div>
         </div>
 
+        <!-- Core Scene Input -->
         <div class="field-group">
           <label class="field-label" for="promptInput">
             <span id="promptLabel">畫面內容與情境描述</span>
@@ -1065,11 +1107,48 @@
           <textarea id="promptInput" placeholder="描述你想看到的畫面主角、動作、光影或背景..."></textarea>
         </div>
 
+        <!-- Visual Composition & Typography Position / Style Controls -->
+        <div class="layout-control-card">
+          <div class="layout-summary-strip" id="layoutSummaryStrip">
+            📐 構圖配置：主角偏右（左側留白）
+          </div>
+
+          <!-- 1. Subject / Image Position -->
+          <div class="field-group">
+            <label class="field-label">
+              <span>🖼️ 主體／參考圖片位置</span>
+              <span class="field-hint">決定主角在畫布中的重心方位</span>
+            </label>
+            <div class="preset-chips" id="subjectPosChips"></div>
+          </div>
+
+          <!-- 2 & 3. Title Text Position + Color & Font Style (Shown for Poster/Cover Themes) -->
+          <div id="textLayoutControls" style="display:none; flex-direction:column; gap:14px;">
+            <div class="field-group">
+              <label class="field-label">
+                <span>📍 標題文字位置</span>
+                <span class="field-hint">切換主體位置時會自動防重疊連動</span>
+              </label>
+              <div class="preset-chips" id="textPosChips"></div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label">
+                <span>🎨 標題文字配色與字體風格</span>
+                <span class="field-hint">決定標題的字形質感與對比色</span>
+              </label>
+              <div class="preset-chips" id="textStyleChips"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Art / Visual Style Presets -->
         <div class="field-group">
           <label class="field-label">視覺風格快選</label>
           <div class="preset-chips" id="styleChipsContainer"></div>
         </div>
 
+        <!-- Reference Image Upload Slots -->
         <div class="field-group">
           <label class="field-label">
             <span>參考圖片上傳（選填，支援多圖融合）</span>
@@ -1078,6 +1157,7 @@
           <div class="ref-slots" id="refSlotsContainer"></div>
         </div>
 
+        <!-- Ratio & Model Selection -->
         <div class="row-2col">
           <div class="field-group">
             <label class="field-label" for="aspectRatioSelect">畫面比例</label>
@@ -1118,11 +1198,9 @@
             </div>
           </div>
 
-          <!-- Dynamic Upload Sequence Guide when Reference Images exist -->
           <div class="ref-guide-banner" id="refGuideBanner"></div>
 
           <div class="row-2col">
-            <!-- ChatGPT Box -->
             <div class="platform-box chatgpt">
               <div class="platform-box-head">
                 <span class="platform-badge chatgpt">🤖 CHATGPT 生成繪圖程式碼</span>
@@ -1131,7 +1209,6 @@
               <textarea class="code-textarea" id="chatgptCodeOutput" readonly aria-label="ChatGPT 生成繪圖程式碼"></textarea>
             </div>
 
-            <!-- Google Gemini Box -->
             <div class="platform-box gemini">
               <div class="platform-box-head">
                 <span class="platform-badge gemini">✨ Google Gemini 生成繪圖程式碼</span>
@@ -1207,6 +1284,137 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    // =========================================================================
+    // 1. Spatial Placement & Typography Style Presets
+    // =========================================================================
+    const SUBJECT_POSITIONS = [
+      {
+        id: "center",
+        label: "🎯 置中焦點",
+        shortLabel: "置中焦點",
+        autoTextPos: "top_center",
+        promptEn: "Place the primary subject prominently in the center of the frame with balanced, symmetrical visual focus.",
+        promptZh: "置中焦點（主體位於畫面正中央）"
+      },
+      {
+        id: "left",
+        label: "⬅️ 主角偏左（右側留白）",
+        shortLabel: "主角偏左",
+        autoTextPos: "right_space",
+        promptEn: "Position the primary subject on the left third of the frame, leaving clean open negative space on the right half.",
+        promptZh: "主角偏左（主體佔據畫面左半部，右側預留乾淨留白區）"
+      },
+      {
+        id: "right",
+        label: "➡️ 主角偏右（左側留白）",
+        shortLabel: "主角偏右",
+        autoTextPos: "left_space",
+        promptEn: "Position the primary subject on the right third of the frame, leaving clean open negative space on the left half.",
+        promptZh: "主角偏右（主體佔據畫面右半部，左側預留乾淨留白區）"
+      },
+      {
+        id: "bottom",
+        label: "⬇️ 主角偏下（上方留白）",
+        shortLabel: "主角偏下",
+        autoTextPos: "top_center",
+        promptEn: "Position the primary subject in the lower half of the frame, leaving expansive clean negative space in the upper sky/background area.",
+        promptZh: "主角偏下（主體位於畫面下半部，上方預留寬敞留白區）"
+      }
+    ];
+
+    const TEXT_POSITIONS = [
+      {
+        id: "top_center",
+        label: "⬆️ 上方置中",
+        shortLabel: "上方置中",
+        promptEn: "in the upper-center negative space area",
+        promptZh: "畫面正上方置中留白區"
+      },
+      {
+        id: "top_left",
+        label: "↖️ 左上角",
+        shortLabel: "左上角",
+        promptEn: "in the top-left corner negative space",
+        promptZh: "畫面左上角留白區"
+      },
+      {
+        id: "top_right",
+        label: "↗️ 右上角",
+        shortLabel: "右上角",
+        promptEn: "in the top-right corner negative space",
+        promptZh: "畫面右上角留白區"
+      },
+      {
+        id: "left_space",
+        label: "⬅️ 左側留白區",
+        shortLabel: "左側留白區",
+        promptEn: "on the left-side open negative space (completely separated from the subject on the right without overlapping)",
+        promptZh: "畫面左側主要留白區（與右側主體完全錯開不重疊）"
+      },
+      {
+        id: "right_space",
+        label: "➡️ 右側留白區",
+        shortLabel: "右側留白區",
+        promptEn: "on the right-side open negative space (completely separated from the subject on the left without overlapping)",
+        promptZh: "畫面右側主要留白區（與左側主體完全錯開不重疊）"
+      },
+      {
+        id: "bottom_center",
+        label: "⬇️ 下方置中",
+        shortLabel: "下方置中",
+        promptEn: "in the lower-center negative space area",
+        promptZh: "畫面正下方置中留白區"
+      }
+    ];
+
+    const TEXT_STYLES = [
+      {
+        id: "yellow_black_outline",
+        label: "💛 亮黃粗體黑邊",
+        shortLabel: "亮黃粗體黑邊",
+        promptEn: "ultra-bold vibrant yellow sans-serif display font with thick black outline and strong drop shadow for maximum click-through contrast",
+        promptZh: "亮黃色超粗無襯線大字搭配厚實黑邊與立體陰影"
+      },
+      {
+        id: "gold_3d",
+        label: "✨ 立體燙金奢華字",
+        shortLabel: "立體燙金字",
+        promptEn: "luxurious 3D embossed metallic champagne-gold serif typography with refined specular highlights",
+        promptZh: "立體浮雕香檳燙金襯線字體，帶有精緻金屬光澤"
+      },
+      {
+        id: "minimal_white",
+        label: "🤍 極簡現代白字",
+        shortLabel: "極簡現代白字",
+        promptEn: "clean minimalist pure white geometric sans-serif typography with crisp subtle shadow",
+        promptZh: "極簡現代純白色幾何無襯線字體，乾淨俐落"
+      },
+      {
+        id: "red_badge_white",
+        label: "🔴 紅底白字衝擊標籤",
+        shortLabel: "紅底白字標籤",
+        promptEn: "bold white impact lettering set inside high-contrast vibrant crimson-red graphic banner blocks",
+        promptZh: "高對比鮮紅底色色塊搭配粗體白字衝擊標籤"
+      },
+      {
+        id: "calligraphy_ink",
+        label: "🖌️ 豪邁東方書法筆刷",
+        shortLabel: "東方書法筆刷",
+        promptEn: "expressive Traditional Chinese brush calligraphy lettering with dynamic dry-brush ink texture and high foreground contrast",
+        promptZh: "豪邁有張力的繁體中文書法毛筆字跡，具飛白筆觸質感"
+      },
+      {
+        id: "neon_glow",
+        label: "💠 賽博霓虹發光字",
+        shortLabel: "賽博霓虹發光字",
+        promptEn: "glowing electric cyan and magenta neon tube typography with vibrant light bloom",
+        promptZh: "青藍色與洋紅雙色霓虹燈管發光字體"
+      }
+    ];
+
+    // =========================================================================
+    // 2. 10 Application Themes
+    // =========================================================================
     const THEMES = [
       {
         id: "youtube",
@@ -1219,6 +1427,9 @@
         highlight: "16:9 爆款排版・繁中大字精準渲染",
         defaultRatio: "16:9",
         typographyMode: "poster",
+        defaultSubjectPos: "right",
+        defaultTextPos: "left_space",
+        defaultTextStyle: "yellow_black_outline",
         headlineLabel: "封面吸睛大標題",
         subheadlineLabel: "角落小標籤（如：實測！、必看）",
         promptLabel: "封面主角表情與背景畫面描述",
@@ -1226,7 +1437,7 @@
         example: {
           headline: "AI 繪圖徹底進化！",
           subheadline: "實測驚呆",
-          prompt: "一位戴著黑框眼鏡的年輕科技創作者在畫面右側露出震驚張嘴的表情，雙手抱頭，左側漂浮著發光的全息影像畫布與未來感數位藝術作品，背景為深藍色科技工作室散景燈光，戲劇性邊緣光"
+          prompt: "一位戴著黑框眼鏡的年輕科技創作者露出震驚張嘴的表情，雙手抱頭，身旁漂浮著發光的全息影像畫布與未來感數位藝術作品，背景為深藍色科技工作室散景燈光，戲劇性邊緣光"
         },
         styles: [
           { id: "yt_viral", label: "🔥 高對比驚訝爆款風", modifier: "High-click-through-rate YouTube thumbnail style, dramatic rim lighting, vibrant saturated colors, sharp subject separation, dynamic depth of field, energetic studio lighting" },
@@ -1252,6 +1463,9 @@
         highlight: "雜誌感排版・IG / Reels 黃金比例",
         defaultRatio: "1:1",
         typographyMode: "poster",
+        defaultSubjectPos: "bottom",
+        defaultTextPos: "top_center",
+        defaultTextStyle: "minimal_white",
         headlineLabel: "貼文主標語 / 金句",
         subheadlineLabel: "副標題 / 帳號浮標",
         promptLabel: "畫面氛圍與視覺元素描述",
@@ -1284,6 +1498,9 @@
         highlight: "繁中標題精準渲染・商業級海報構圖",
         defaultRatio: "3:4",
         typographyMode: "poster",
+        defaultSubjectPos: "bottom",
+        defaultTextPos: "top_center",
+        defaultTextStyle: "gold_3d",
         headlineLabel: "海報主標題",
         subheadlineLabel: "活動時間 / 副標題",
         promptLabel: "海報主視覺插畫或攝影內容",
@@ -1316,6 +1533,9 @@
         highlight: "向量感簡潔線條・純色乾淨背景",
         defaultRatio: "1:1",
         typographyMode: "poster",
+        defaultSubjectPos: "center",
+        defaultTextPos: "bottom_center",
+        defaultTextStyle: "minimal_white",
         headlineLabel: "品牌英文或中文名稱",
         subheadlineLabel: "標語 Slogan（可留空）",
         promptLabel: "Logo 圖形概念與代表元素",
@@ -1348,6 +1568,9 @@
         highlight: "保留商品包裝文字・自動光影融合",
         defaultRatio: "1:1",
         typographyMode: "clean",
+        defaultSubjectPos: "center",
+        defaultTextPos: "top_center",
+        defaultTextStyle: "minimal_white",
         promptLabel: "商品擺放的理想場景與光影氛圍",
         refLabels: ["上傳商品實拍照", "指定背景場景圖", "材質/光影參考"],
         example: {
@@ -1376,6 +1599,9 @@
         highlight: "知識庫推理・結構化圖解視覺化",
         defaultRatio: "16:9",
         typographyMode: "poster",
+        defaultSubjectPos: "center",
+        defaultTextPos: "top_left",
+        defaultTextStyle: "red_badge_white",
         headlineLabel: "圖表大標題",
         subheadlineLabel: "副標題 / 單元名稱",
         promptLabel: "想視覺化的知識主題、結構或原理",
@@ -1408,6 +1634,9 @@
         highlight: "跨場景角色一致性・三視圖/表情包",
         defaultRatio: "16:9",
         typographyMode: "clean",
+        defaultSubjectPos: "center",
+        defaultTextPos: "top_center",
+        defaultTextStyle: "minimal_white",
         promptLabel: "角色的造型特徵與當前動作場景",
         refLabels: ["主角定裝參考圖", "新場景環境參考", "畫風參考圖"],
         example: {
@@ -1436,6 +1665,9 @@
         highlight: "無文字無邊框・大師級藝術流派",
         defaultRatio: "16:9",
         typographyMode: "clean",
+        defaultSubjectPos: "center",
+        defaultTextPos: "top_center",
+        defaultTextStyle: "minimal_white",
         promptLabel: "心中的藝術畫面與意境描述",
         refLabels: ["構圖參考圖", "畫風筆觸參考", "色彩氛圍參考"],
         example: {
@@ -1466,6 +1698,9 @@
         highlight: "保留房間格局・一鍵更換裝潢風格",
         defaultRatio: "16:9",
         typographyMode: "clean",
+        defaultSubjectPos: "center",
+        defaultTextPos: "top_center",
+        defaultTextStyle: "minimal_white",
         promptLabel: "想改造的空間類型與理想氛圍",
         refLabels: ["上傳現有房間照片", "喜歡的家具風格圖", "材質色板參考"],
         example: {
@@ -1494,6 +1729,9 @@
         highlight: "三槽位多圖合成・自然語言無痕修圖",
         defaultRatio: "1:1",
         typographyMode: "clean",
+        defaultSubjectPos: "center",
+        defaultTextPos: "top_center",
+        defaultTextStyle: "minimal_white",
         promptLabel: "告訴 Gemini 如何融合或修改這些圖片",
         refLabels: ["圖 1：主體人物/物件", "圖 2：目標場景背景", "圖 3：服裝/風格參考"],
         example: {
@@ -1517,6 +1755,9 @@
       currentStep: 1,
       selectedThemeId: "youtube",
       selectedStyleId: "yt_viral",
+      selectedSubjectPos: "right",
+      selectedTextPos: "left_space",
+      selectedTextStyle: "yellow_black_outline",
       exportMode: "prompt",
       refImages: [null, null, null],
       conversationHistory: [],
@@ -1529,6 +1770,7 @@
     function init() {
       updateApiStatusUI();
       renderThemeGrid("all");
+      renderLayoutChips();
       selectTheme("youtube", false);
 
       document.querySelectorAll(".step-tab").forEach((btn) => {
@@ -1630,6 +1872,93 @@
       });
     }
 
+    // Render Spatial & Typography Quick Chips
+    function renderLayoutChips() {
+      // 1. Subject Position Chips
+      const subjBox = $("subjectPosChips");
+      subjBox.innerHTML = "";
+      SUBJECT_POSITIONS.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `preset-chip ${item.id === state.selectedSubjectPos ? "active" : ""}`;
+        btn.dataset.id = item.id;
+        btn.textContent = item.label;
+        btn.addEventListener("click", () => {
+          state.selectedSubjectPos = item.id;
+          const theme = THEMES.find((t) => t.id === state.selectedThemeId) || THEMES[0];
+          // Smart anti-overlap auto-link when theme uses typography
+          if (theme.typographyMode === "poster" && item.autoTextPos) {
+            state.selectedTextPos = item.autoTextPos;
+            const textObj = TEXT_POSITIONS.find((tp) => tp.id === item.autoTextPos);
+            if (textObj) {
+              showToast(`🔄 已自動連動文字位置至「${textObj.shortLabel}」防止重疊`);
+            }
+          }
+          syncLayoutChipActiveStates();
+          updateCompiledPromptPreview();
+        });
+        subjBox.appendChild(btn);
+      });
+
+      // 2. Title Text Position Chips
+      const textPosBox = $("textPosChips");
+      textPosBox.innerHTML = "";
+      TEXT_POSITIONS.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `preset-chip amber ${item.id === state.selectedTextPos ? "active" : ""}`;
+        btn.dataset.id = item.id;
+        btn.textContent = item.label;
+        btn.addEventListener("click", () => {
+          state.selectedTextPos = item.id;
+          syncLayoutChipActiveStates();
+          updateCompiledPromptPreview();
+        });
+        textPosBox.appendChild(btn);
+      });
+
+      // 3. Title Text Color & Font Style Chips
+      const textStyleBox = $("textStyleChips");
+      textStyleBox.innerHTML = "";
+      TEXT_STYLES.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `preset-chip emerald ${item.id === state.selectedTextStyle ? "active" : ""}`;
+        btn.dataset.id = item.id;
+        btn.textContent = item.label;
+        btn.addEventListener("click", () => {
+          state.selectedTextStyle = item.id;
+          syncLayoutChipActiveStates();
+          updateCompiledPromptPreview();
+        });
+        textStyleBox.appendChild(btn);
+      });
+    }
+
+    function syncLayoutChipActiveStates() {
+      $("subjectPosChips").querySelectorAll(".preset-chip").forEach((b) => {
+        b.classList.toggle("active", b.dataset.id === state.selectedSubjectPos);
+      });
+      $("textPosChips").querySelectorAll(".preset-chip").forEach((b) => {
+        b.classList.toggle("active", b.dataset.id === state.selectedTextPos);
+      });
+      $("textStyleChips").querySelectorAll(".preset-chip").forEach((b) => {
+        b.classList.toggle("active", b.dataset.id === state.selectedTextStyle);
+      });
+
+      const theme = THEMES.find((t) => t.id === state.selectedThemeId) || THEMES[0];
+      const subjObj = SUBJECT_POSITIONS.find((s) => s.id === state.selectedSubjectPos) || SUBJECT_POSITIONS[0];
+      const textPosObj = TEXT_POSITIONS.find((t) => t.id === state.selectedTextPos) || TEXT_POSITIONS[0];
+      const textStyleObj = TEXT_STYLES.find((t) => t.id === state.selectedTextStyle) || TEXT_STYLES[0];
+
+      const strip = $("layoutSummaryStrip");
+      if (theme.typographyMode === "poster") {
+        strip.textContent = `📐 目前構圖配置：${subjObj.shortLabel} ＋ 文字在${textPosObj.shortLabel}（${textStyleObj.shortLabel}）`;
+      } else {
+        strip.textContent = `📐 目前構圖配置：${subjObj.shortLabel}（純畫面無文字模式）`;
+      }
+    }
+
     async function copyTextToClipboard(text, successMessage) {
       try {
         if (navigator.clipboard && window.isSecureContext) {
@@ -1704,6 +2033,9 @@
       const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
       state.selectedThemeId = theme.id;
       state.selectedStyleId = theme.styles[0].id;
+      state.selectedSubjectPos = theme.defaultSubjectPos || "center";
+      state.selectedTextPos = theme.defaultTextPos || "top_center";
+      state.selectedTextStyle = theme.defaultTextStyle || "minimal_white";
 
       document.querySelectorAll(".theme-card").forEach((c) => {
         c.classList.toggle("selected", c.querySelector(".theme-title").textContent === theme.title);
@@ -1717,11 +2049,15 @@
 
       if (theme.typographyMode === "poster") {
         $("typographyFields").style.display = "flex";
+        $("textLayoutControls").style.display = "flex";
         $("headlineLabel").textContent = theme.headlineLabel || "主標題文字";
         $("subheadlineLabel").textContent = theme.subheadlineLabel || "副標題文字";
       } else {
         $("typographyFields").style.display = "none";
+        $("textLayoutControls").style.display = "none";
       }
+
+      syncLayoutChipActiveStates();
 
       const chipsBox = $("styleChipsContainer");
       chipsBox.innerHTML = "";
@@ -1848,6 +2184,10 @@
     function compilePrompt() {
       const theme = THEMES.find((t) => t.id === state.selectedThemeId) || THEMES[0];
       const styleObj = theme.styles.find((s) => s.id === state.selectedStyleId) || theme.styles[0];
+      const subjPosObj = SUBJECT_POSITIONS.find((s) => s.id === state.selectedSubjectPos) || SUBJECT_POSITIONS[0];
+      const textPosObj = TEXT_POSITIONS.find((t) => t.id === state.selectedTextPos) || TEXT_POSITIONS[0];
+      const textStyleObj = TEXT_STYLES.find((t) => t.id === state.selectedTextStyle) || TEXT_STYLES[0];
+
       const ratio = $("aspectRatioSelect").value;
       const userPrompt = $("promptInput").value.trim() || theme.example.prompt;
       const headline = $("headlineInput").value.trim();
@@ -1859,7 +2199,7 @@
       if (uploadedSeq.length > 0) {
         const refLines = uploadedSeq.map((item) => {
           if (item.slotIdx === 0) {
-            return `Reference Image ${item.seqNum} (${item.slotLabel}): Maintain the primary subject's facial features, identity, and key appearance.`;
+            return `Reference Image ${item.seqNum} (${item.slotLabel}): Maintain the primary subject's facial features, identity, and key appearance, positioned according to the spatial placement rule (${subjPosObj.shortLabel}).`;
           } else if (item.slotIdx === 1) {
             return `Reference Image ${item.seqNum} (${item.slotLabel}): Adopt the background environment, spatial layout, and lighting atmosphere.`;
           } else {
@@ -1869,7 +2209,7 @@
         sections.push(`[REFERENCE IMAGE GUIDANCE]\n${refLines.join("\n")}`);
       }
 
-      sections.push(`[CORE VISUAL SCENE]\n${userPrompt}`);
+      sections.push(`[CORE VISUAL SCENE & SUBJECT PLACEMENT]\nSubject Placement: ${subjPosObj.promptEn}\nScene Description: ${userPrompt}`);
       sections.push(`[ART DIRECTION & LIGHTING]\n${styleObj.modifier}`);
 
       if (theme.typographyMode === "clean") {
@@ -1879,16 +2219,16 @@
       } else {
         const textLines = [];
         if (headline) {
-          textLines.push(`Main Headline Text: "${headline}" rendered prominently in clean negative space with bold, high-contrast, easy-to-read typography.`);
+          textLines.push(`Primary Headline Text: "${headline}" placed specifically ${textPosObj.promptEn}, styled in ${textStyleObj.promptEn}.`);
         }
         if (subheadline) {
-          textLines.push(`Secondary Badge/Subtitle Text: "${subheadline}" rendered cleanly as a complementary graphic tag.`);
+          textLines.push(`Secondary Tag/Subtitle Text: "${subheadline}" placed cleanly right beneath or adjacent to the primary headline in a complementary high-contrast badge.`);
         }
         if (textLines.length === 0) {
-          textLines.push("Reserve clean intentional negative space in the composition suitable for adding cover typography later.");
+          textLines.push(`Reserve clean intentional negative space ${textPosObj.promptEn} suitable for adding cover typography later.`);
         }
         sections.push(
-          `[TYPOGRAPHY & COVER LAYOUT DIRECTIVE]\nDesign a full-bleed ${ratio} ${theme.id === "youtube" ? "YouTube video thumbnail" : "graphic poster/card"} with strong visual hierarchy and intentional negative space. Render exact Traditional Chinese/English strings inside quotes with 100% stroke accuracy: ${textLines.join(" ")} Do not add random gibberish text.`
+          `[TYPOGRAPHY & SPATIAL LAYOUT DIRECTIVE]\nDesign a full-bleed ${ratio} ${theme.id === "youtube" ? "YouTube video thumbnail" : "graphic poster/card"} with strict non-overlapping separation between the subject (${subjPosObj.shortLabel}) and the typography (${textPosObj.shortLabel}). Render exact Traditional Chinese/English strings inside quotes with 100% stroke accuracy: ${textLines.join(" ")} Do not add random gibberish text.`
         );
       }
 
@@ -1898,6 +2238,10 @@
     function buildCrossPlatformOutputs() {
       const theme = THEMES.find((t) => t.id === state.selectedThemeId) || THEMES[0];
       const styleObj = theme.styles.find((s) => s.id === state.selectedStyleId) || theme.styles[0];
+      const subjPosObj = SUBJECT_POSITIONS.find((s) => s.id === state.selectedSubjectPos) || SUBJECT_POSITIONS[0];
+      const textPosObj = TEXT_POSITIONS.find((t) => t.id === state.selectedTextPos) || TEXT_POSITIONS[0];
+      const textStyleObj = TEXT_STYLES.find((t) => t.id === state.selectedTextStyle) || TEXT_STYLES[0];
+
       const ratio = $("aspectRatioSelect").value;
       const selectedModel = $("modelSelect").value;
       const userPrompt = $("promptInput").value.trim() || theme.example.prompt;
@@ -1921,20 +2265,21 @@
         let refInstructionBlock = "";
         if (uploadedSeq.length > 0) {
           const mappingLines = uploadedSeq.map(
-            (item) => `  * 第 ${item.seqNum} 張附圖（${item.slotLabel}）：${item.roleDesc}。`
+            (item) => `  * 第 ${item.seqNum} 張附圖（${item.slotLabel}）：${item.roleDesc}${item.slotIdx === 0 ? `，並擺放在「${subjPosObj.shortLabel}」位置` : ""}。`
           );
           refInstructionBlock =
 `\n- 【參考圖片對應規則（請嚴格依附圖順序融合）】：\n${mappingLines.join("\n")}`;
         }
 
         const gptTextLine = theme.typographyMode === "poster"
-          ? `\n- 畫面文字排版：${headline ? `主標題「${headline}」` : ""}${subheadline ? `、副標/標籤「${subheadline}」` : "預留標題負空間"}（請精準渲染繁體中文字形，高對比清晰易讀）`
+          ? `\n- 標題文字位置與字體風格：\n  * 擺放位置：${textPosObj.promptZh}\n  * 字體配色風格：${textStyleObj.promptZh}\n  * 文字內容：${headline ? `主標題「${headline}」` : ""}${subheadline ? `、副標/標籤「${subheadline}」` : "（預留標題負空間）"}（請精準渲染繁體中文字形，高對比不與主體重疊）`
           : "\n- 純畫面無文字：滿版無邊框構圖，畫面中嚴禁出現任何文字、浮水印或簽名檔";
 
         const chatgptPrompt =
 `請使用 ChatGPT 繪圖功能直接為我生成一張圖片（請直接輸出圖片，不要只回覆文字）：
 - 主題領域：${theme.title}
-- 畫面比例：${ratio} 滿版構圖${refInstructionBlock}
+- 畫面比例：${ratio} 滿版構圖
+- 主體／圖片位置：${subjPosObj.promptZh}${refInstructionBlock}
 - 視覺畫面描述：${userPrompt}
 - 藝術與光影風格：${styleObj.label}（${styleObj.modifier}）${gptTextLine}`;
 
@@ -2044,9 +2389,10 @@ console.log("Base64 Image:", imgPart.inlineData.data);`;
 
       const theme = THEMES.find((t) => t.id === state.selectedThemeId);
       const styleObj = theme.styles.find((s) => s.id === state.selectedStyleId);
+      const subjPosObj = SUBJECT_POSITIONS.find((s) => s.id === state.selectedSubjectPos) || SUBJECT_POSITIONS[0];
       setLoading(true, "✨ AI 正在擴寫光影與構圖細節...", "使用極速語言模型豐富你的畫面描述");
 
-      const sysPrompt = `你是 Google Gemini 頂級視覺提示詞架構師。請將使用者簡短的中文畫面構想，擴寫成一段細節豐富、畫面感極強的繁體中文生圖描述（約 60～100 字）。\n規則：\n1. 具體補充主體動作神態、材質細節、光影方向（如側逆光、丁達爾光、柔光箱）與景深層次。\n2. 契合目標風格：「${styleObj.label}」。\n3. ${theme.typographyMode === "clean" ? "不要在畫面中加入任何文字、招牌或標語。" : "在畫面適當位置預留乾淨的負空間，方便放置封面標題文字。"}\n4. 只輸出擴寫後的畫面描述純文字，不要加任何標題、引號或解釋。`;
+      const sysPrompt = `你是 Google Gemini 頂級視覺提示詞架構師。請將使用者簡短的中文畫面構想，擴寫成一段細節豐富、畫面感極強的繁體中文生圖描述（約 60～100 字）。\n規則：\n1. 具體補充主體動作神態、材質細節、光影方向（如側逆光、丁達爾光、柔光箱）與景深層次。\n2. 配合主體構圖方位：「${subjPosObj.promptZh}」與目標風格：「${styleObj.label}」。\n3. ${theme.typographyMode === "clean" ? "不要在畫面中加入任何文字、招牌或標語。" : "在畫面留白位置預留乾淨的負空間，方便放置封面標題文字。"}\n4. 只輸出擴寫後的畫面描述純文字，不要加任何標題、引號或解釋。`;
 
       try {
         const expanded = await callGeminiTextWithFallback(sysPrompt, rawText);
