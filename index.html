@@ -413,6 +413,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
     }
 
     .field-hint {
@@ -544,7 +545,7 @@
       gap: 12px;
     }
 
-    @media (max-width: 540px) {
+    @media (max-width: 640px) {
       .row-2col {
         grid-template-columns: 1fr;
       }
@@ -575,6 +576,128 @@
     .primary-btn:disabled {
       opacity: 0.55;
       cursor: not-allowed;
+    }
+
+    /* Cross-Platform Prompt & Code Export Section */
+    .code-export-section {
+      margin-top: 4px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .export-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .export-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .mode-toggle-group {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 3px;
+    }
+
+    .mode-toggle-btn {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .mode-toggle-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      color: #7dd3fc;
+    }
+
+    .platform-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .platform-box.chatgpt {
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .platform-box.gemini {
+      border-color: rgba(56, 189, 248, 0.38);
+    }
+
+    .platform-box-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .platform-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .platform-badge.chatgpt {
+      color: #34d399;
+    }
+
+    .platform-badge.gemini {
+      color: #38bdf8;
+    }
+
+    .copy-code-btn {
+      padding: 5px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+
+    .copy-code-btn:hover {
+      border-color: var(--accent-blue);
+      background: rgba(56, 189, 248, 0.16);
+    }
+
+    .code-textarea {
+      width: 100%;
+      min-height: 138px;
+      background: #070d19;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 8px;
+      color: #cbd5e1;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      resize: vertical;
     }
 
     details.prompt-preview {
@@ -957,6 +1080,37 @@
         <button class="primary-btn" id="generateBtn" type="button">
           <span>🚀 立即生成作品</span>
         </button>
+
+        <!-- ChatGPT & Google Gemini Image Generation Code / Prompt Fields -->
+        <div class="code-export-section">
+          <div class="export-header">
+            <span class="export-title">📋 ChatGPT 與 Google Gemini 生成繪圖程式碼 / 指令碼</span>
+            <div class="mode-toggle-group" role="group" aria-label="程式碼格式切換">
+              <button type="button" class="mode-toggle-btn active" data-export-mode="prompt">💬 網頁版貼上即出圖</button>
+              <button type="button" class="mode-toggle-btn" data-export-mode="api">💻 API 程式代碼</button>
+            </div>
+          </div>
+
+          <div class="row-2col">
+            <!-- ChatGPT Box -->
+            <div class="platform-box chatgpt">
+              <div class="platform-box-head">
+                <span class="platform-badge chatgpt">🤖 CHATGPT 生成繪圖程式碼</span>
+                <button type="button" class="copy-code-btn" id="copyChatgptBtn">📋 一鍵複製</button>
+              </div>
+              <textarea class="code-textarea" id="chatgptCodeOutput" readonly aria-label="ChatGPT 生成繪圖程式碼"></textarea>
+            </div>
+
+            <!-- Google Gemini Box -->
+            <div class="platform-box gemini">
+              <div class="platform-box-head">
+                <span class="platform-badge gemini">✨ Google Gemini 生成繪圖程式碼</span>
+                <button type="button" class="copy-code-btn" id="copyGeminiBtn">📋 一鍵複製</button>
+              </div>
+              <textarea class="code-textarea" id="geminiCodeOutput" readonly aria-label="Google Gemini 生成繪圖程式碼"></textarea>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1333,6 +1487,7 @@
       currentStep: 1,
       selectedThemeId: "youtube",
       selectedStyleId: "yt_viral",
+      exportMode: "prompt", // "prompt" | "api"
       refImages: [null, null, null],
       conversationHistory: [],
       versions: [],
@@ -1365,6 +1520,24 @@
         });
       });
 
+      // Export mode toggle (Prompt vs API Code)
+      document.querySelectorAll(".mode-toggle-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".mode-toggle-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.exportMode = btn.dataset.exportMode;
+          updateCompiledPromptPreview();
+        });
+      });
+
+      // Copy buttons for ChatGPT & Google Gemini code boxes
+      $("copyChatgptBtn").addEventListener("click", () => {
+        copyTextToClipboard($("chatgptCodeOutput").value, "🤖 已複製 CHATGPT 繪圖程式碼！");
+      });
+      $("copyGeminiBtn").addEventListener("click", () => {
+        copyTextToClipboard($("geminiCodeOutput").value, "✨ 已複製 Google Gemini 繪圖程式碼！");
+      });
+
       $("backToStep1Btn").addEventListener("click", () => goToStep(1));
       $("fillExampleBtn").addEventListener("click", fillThemeExample);
       $("aiEnhanceBtn").addEventListener("click", handleAiEnhancePrompt);
@@ -1374,8 +1547,9 @@
         if (e.key === "Enter") handleFollowUpRefine();
       });
 
-      ["headlineInput", "subheadlineInput", "promptInput", "aspectRatioSelect"].forEach((id) => {
+      ["headlineInput", "subheadlineInput", "promptInput", "aspectRatioSelect", "modelSelect"].forEach((id) => {
         $(id).addEventListener("input", updateCompiledPromptPreview);
+        $(id).addEventListener("change", updateCompiledPromptPreview);
       });
 
       $("downloadBtn").addEventListener("click", downloadCurrentImage);
@@ -1426,6 +1600,26 @@
         updateApiStatusUI();
         showToast("已清除本機儲存的 API Key");
       });
+    }
+
+    async function copyTextToClipboard(text, successMessage) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.left = "-9999px";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+        }
+        showToast(successMessage);
+      } catch (err) {
+        showToast("複製失敗，請手動選取文字框內容複製");
+      }
     }
 
     function updateApiStatusUI() {
@@ -1646,8 +1840,99 @@
       return sections.join("\n\n");
     }
 
+    function buildCrossPlatformOutputs() {
+      const theme = THEMES.find((t) => t.id === state.selectedThemeId) || THEMES[0];
+      const styleObj = theme.styles.find((s) => s.id === state.selectedStyleId) || theme.styles[0];
+      const ratio = $("aspectRatioSelect").value;
+      const selectedModel = $("modelSelect").value;
+      const userPrompt = $("promptInput").value.trim() || theme.example.prompt;
+      const headline = $("headlineInput").value.trim();
+      const subheadline = $("subheadlineInput").value.trim();
+      const compiled = compilePrompt();
+
+      const hasRefs = state.refImages.some(Boolean);
+      const refReminder = hasRefs
+        ? "\n【參考圖提醒】請一併在對話框上傳你剛剛選取的參考圖片，並依序對應主體/場景/風格。"
+        : "";
+
+      if (state.exportMode === "prompt") {
+        // 1. ChatGPT ready-to-paste structured prompt
+        const gptTextLine = theme.typographyMode === "poster"
+          ? `\n- 畫面文字排版：${headline ? `主標題「${headline}」` : ""}${subheadline ? `、副標/標籤「${subheadline}」` : "預留標題負空間"}（請精準渲染繁體中文字形，高對比清晰易讀）`
+          : "\n- 純畫面無文字：滿版無邊框構圖，畫面中嚴禁出現任何文字、浮水印或簽名檔";
+
+        const chatgptPrompt =
+`請使用 ChatGPT 繪圖功能直接為我生成一張圖片（請直接輸出圖片，不要只回覆文字）：
+- 主題領域：${theme.title}
+- 畫面比例：${ratio} 滿版構圖
+- 視覺畫面描述：${userPrompt}
+- 藝術與光影風格：${styleObj.label}（${styleObj.modifier}）${gptTextLine}${refReminder}`;
+
+        // 2. Google Gemini ready-to-paste structured prompt
+        const geminiPrompt =
+`請使用 Google Gemini 繪圖功能幫我生成這張圖片（比例 ${ratio}）：
+${compiled}${refReminder}`;
+
+        $("chatgptCodeOutput").value = chatgptPrompt;
+        $("geminiCodeOutput").value = geminiPrompt;
+      } else {
+        // API Code Mode (JavaScript fetch snippets)
+        const gptSizeMap = {
+          "16:9": "1536x1024",
+          "4:3": "1536x1024",
+          "1:1": "1024x1024",
+          "9:16": "1024x1536",
+          "3:4": "1024x1536"
+        };
+        const gptSize = gptSizeMap[ratio] || "1024x1024";
+        const escapedPrompt = JSON.stringify(compiled);
+
+        const chatgptApiCode =
+`// OpenAI ChatGPT (gpt-image-1) 生圖 API 程式碼
+const response = await fetch("https://api.openai.com/v1/images/generations", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "Authorization": "Bearer YOUR_OPENAI_API_KEY"
+  },
+  body: JSON.stringify({
+    model: "gpt-image-1",
+    prompt: ${escapedPrompt},
+    size: "${gptSize}",
+    quality: "high"
+  })
+});
+const data = await response.json();
+console.log("Base64 Image:", data.data[0].b64_json);`;
+
+        const geminiApiCode =
+`// Google Gemini (${selectedModel}) 生圖 API 程式碼
+const response = await fetch(
+  "https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=YOUR_GEMINI_API_KEY",
+  {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: ${escapedPrompt} }] }],
+      generationConfig: {
+        responseModalities: ["TEXT", "IMAGE"],
+        imageConfig: { aspectRatio: "${ratio}" }
+      }
+    })
+  }
+);
+const data = await response.json();
+const imgPart = data.candidates[0].content.parts.find(p => p.inlineData);
+console.log("Base64 Image:", imgPart.inlineData.data);`;
+
+        $("chatgptCodeOutput").value = chatgptApiCode;
+        $("geminiCodeOutput").value = geminiApiCode;
+      }
+    }
+
     function updateCompiledPromptPreview() {
       $("compiledPromptPreview").textContent = compilePrompt();
+      buildCrossPlatformOutputs();
     }
 
     async function handleAiEnhancePrompt() {
